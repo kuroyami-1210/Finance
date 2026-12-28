@@ -1,0 +1,571 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/categories/category_visuals.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/type_toggle.dart';
+import '../../data/database.dart';
+import '../../domain/models.dart';
+import '../../domain/transaction_type.dart';
+import '../../providers/app_providers.dart';
+
+class TransactionFormPage extends ConsumerStatefulWidget {
+  const TransactionFormPage({super.key, this.initial});
+
+  final TransactionWithCategory? initial;
+
+  @override
+  ConsumerState<TransactionFormPage> createState() =>
+      _TransactionFormPageState();
+}
+
+class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _amountController;
+  late final TextEditingController _noteController;
+  late TransactionType _type;
+  int? _categoryId;
+  late DateTime _date;
+  bool _saving = false;
+
+  bool get _isEditing => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _type = initial?.transaction.type ?? TransactionType.expense;
+    _categoryId = initial?.transaction.categoryId;
+    final rawDate = initial?.transaction.date ?? DateTime.now();
+    _date = DateTime(rawDate.year, rawDate.month, rawDate.day);
+    _amountController = TextEditingController(
+      text: initial == null ? '' : formatThousands(initial.transaction.amount),
+    );
+    _noteController = TextEditingController(
+      text: initial?.transaction.note ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  List<CategoryRecord> _availableCategories(List<CategoryRecord> all) {
+    final initialCategoryId = widget.initial?.transaction.categoryId;
+    return [
+      for (final category in all)
+        if (category.type == _type &&
+            (!category.isArchived || category.id == initialCategoryId))
+          category,
+    ];
+  }
+
+  void _onTypeChanged(TransactionType value) {
+    if (value == _type) return;
+    setState(() {
+      _type = value;
+      _categoryId = null;
+    });
+  }
+
+  String? _validateAmount(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Nominal wajib diisi.';
+    final amount = parseRupiahInput(text);
+    if (amount <= 0) return 'Nominal harus lebih dari 0.';
+    return null;
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(today) ? today : _date,
+      firstDate: DateTime(1990, 1, 1),
+      lastDate: today,
+      locale: const Locale('id', 'ID'),
+      helpText: 'Pilih Tanggal',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _date = DateTime(picked.year, picked.month, picked.day));
+  }
+
+  void _openSettings() {
+    Navigator.of(context).pop();
+    ref.read(selectedTabProvider.notifier).select(3);
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final form = _formKey.currentState;
+    if (form == null || !form.validate()) return;
+
+    final allCategories =
+        ref.read(categoriesProvider).value ?? const <CategoryRecord>[];
+    final available = _availableCategories(allCategories);
+    if (available.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Belum ada kategori aktif. Tambahkan kategori di Pengaturan terlebih dahulu.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    var selected = available.first;
+    for (final category in available) {
+      if (category.id == _categoryId) {
+        selected = category;
+        break;
+      }
+    }
+
+    final amount = parseRupiahInput(_amountController.text);
+    final note = _noteController.text.trim();
+    final repository = ref.read(financeRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final wasEditing = _isEditing;
+    setState(() => _saving = true);
+
+    try {
+      if (wasEditing) {
+        await repository.updateTransaction(
+          id: widget.initial!.transaction.id,
+          type: _type,
+          amount: amount,
+          categoryId: selected.id,
+          date: _date,
+          note: note,
+        );
+      } else {
+        await repository.addTransaction(
+          type: _type,
+          amount: amount,
+          categoryId: selected.id,
+          date: _date,
+          note: note,
+        );
+      }
+      if (!mounted) return;
+      navigator.pop();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            wasEditing
+                ? 'Perubahan transaksi disimpan.'
+                : 'Transaksi berhasil disimpan.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menyimpan transaksi. Silakan coba lagi.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus transaksi?'),
+        content: const Text(
+          'Transaksi ini akan dihapus permanen dan saldo utama akan disesuaikan secara otomatis.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.expense,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final repository = ref.read(financeRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _saving = true);
+    try {
+      await repository.deleteTransaction(widget.initial!.transaction.id);
+      if (!mounted) return;
+      navigator.pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Transaksi dihapus.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Gagal menghapus transaksi.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories =
+        ref.watch(categoriesProvider).value ?? const <CategoryRecord>[];
+    final available = _availableCategories(categories);
+    int? effectiveCategoryId;
+    for (final category in available) {
+      if (category.id == _categoryId) {
+        effectiveCategoryId = category.id;
+        break;
+      }
+    }
+    effectiveCategoryId ??= available.isEmpty ? null : available.first.id;
+
+    final isExpense = _type == TransactionType.expense;
+    final amountColor = isExpense ? AppColors.expense : AppColors.income;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Transaksi' : 'Catat Transaksi'),
+        actions: [
+          if (_isEditing)
+            IconButton(
+              key: const ValueKey('delete-transaction'),
+              tooltip: 'Hapus transaksi',
+              onPressed: _saving ? null : _confirmDelete,
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.expense,
+              ),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              _FieldLabel('Jenis Transaksi'),
+              const SizedBox(height: 8),
+              TypeToggle(value: _type, onChanged: _onTypeChanged),
+              const SizedBox(height: 22),
+              _FieldLabel('Nominal'),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const ValueKey('amount-field'),
+                controller: _amountController,
+                autofocus: !_isEditing,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                inputFormatters: const [RupiahInputFormatter()],
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: amountColor,
+                ),
+                decoration: InputDecoration(
+                  prefixText: 'Rp ',
+                  hintText: '0',
+                  prefixStyle: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: amountColor.withValues(alpha: 0.8),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 18,
+                  ),
+                ),
+                validator: _validateAmount,
+              ),
+              const SizedBox(height: 22),
+              _FieldLabel('Kategori'),
+              const SizedBox(height: 8),
+              if (available.isEmpty)
+                _NoCategoryNotice(
+                  typeLabel: isExpense ? 'pengeluaran' : 'pemasukan',
+                  onOpenSettings: _openSettings,
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final category in available)
+                      _CategoryChoice(
+                        key: ValueKey('category-${category.id}'),
+                        category: category,
+                        selected: category.id == effectiveCategoryId,
+                        onTap: () => setState(() => _categoryId = category.id),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 22),
+              _FieldLabel('Tanggal'),
+              const SizedBox(height: 8),
+              _DateField(date: _date, onTap: _pickDate),
+              const SizedBox(height: 22),
+              _FieldLabel('Catatan (opsional)'),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const ValueKey('note-field'),
+                controller: _noteController,
+                textCapitalization: TextCapitalization.sentences,
+                minLines: 1,
+                maxLines: 3,
+                inputFormatters: [LengthLimitingTextInputFormatter(120)],
+                decoration: InputDecoration(
+                  hintText: isExpense
+                      ? 'Contoh: Makan siang'
+                      : 'Contoh: Gaji bulanan',
+                  prefixIcon: const Icon(
+                    Icons.edit_note_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('save-transaction'),
+            onPressed: _saving ? null : _save,
+            icon: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check_circle_outline_rounded),
+            label: Text(
+              _saving
+                  ? 'Menyimpan...'
+                  : _isEditing
+                      ? 'Simpan Perubahan'
+                      : 'Simpan Transaksi',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+    );
+  }
+}
+
+class _CategoryChoice extends StatelessWidget {
+  const _CategoryChoice({
+    super.key,
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final CategoryRecord category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = archivedColor(category);
+    return Material(
+      color: selected ? color.withValues(alpha: 0.13) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? color : AppColors.border,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                categoryIconFor(category.iconKey),
+                size: 17,
+                color: selected ? color : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                category.name,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              if (category.isArchived) ...[
+                const SizedBox(width: 5),
+                const Icon(
+                  Icons.archive_outlined,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color archivedColor(CategoryRecord category) =>
+      category.isArchived ? AppColors.textSecondary : Color(category.colorValue);
+}
+
+class _NoCategoryNotice extends StatelessWidget {
+  const _NoCategoryNotice({
+    required this.typeLabel,
+    required this.onOpenSettings,
+  });
+
+  final String typeLabel;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFF1DFC2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 19,
+                color: Color(0xFFB97716),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Belum ada kategori aktif untuk $typeLabel. Tambahkan atau pulihkan kategori terlebih dahulu.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onOpenSettings,
+              child: const Text('Buka Pengaturan'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateField extends StatelessWidget {
+  const _DateField({required this.date, required this.onTap});
+
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const ValueKey('date-field'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.calendar_month_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  formatFullDate(date),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.expand_more_rounded,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

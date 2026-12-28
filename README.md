@@ -1,0 +1,76 @@
+# Keuangan Saya
+
+Aplikasi pencatat keuangan pribadi untuk Android yang bekerja sepenuhnya offline.
+Semua data disimpan secara lokal di perangkat menggunakan SQLite (Drift).
+
+## Fitur
+
+- **Saldo utama** yang dihitung otomatis dari `saldo awal + total pemasukan - total pengeluaran`.
+- **CRUD transaksi** pemasukan dan pengeluaran: jenis, nominal, kategori, tanggal, dan catatan.
+- **Beranda**: kartu saldo utama, ringkasan bulan ini, transaksi terbaru, dan kartu menuju rekap bulanan.
+- **Riwayat**: transaksi dikelompokkan per tanggal dengan filter bulan, jenis, dan kategori.
+- **Rekap Bulanan**: total pemasukan, pengeluaran, selisih, perbandingan dengan bulan sebelumnya, serta rincian per kategori.
+- **Rekap Grafik**: tren bulanan (3/6/12 bulan), komposisi kategori (donat interaktif), dan arus kas harian.
+- **Pengaturan**: ubah saldo awal serta kelola kategori (tambah, ubah nama/ikon/warna, arsipkan, dan pulihkan).
+- 12 kategori bawaan (8 pengeluaran dan 4 pemasukan) sudah tersedia saat pertama kali digunakan.
+
+## Menjalankan
+
+### Android (target utama)
+
+```bash
+flutter pub get
+flutter run -d android
+```
+
+Pastikan Android SDK sudah terpasang (via Android Studio) dan emulator atau HP Android dengan USB debugging sudah terdeteksi oleh `flutter devices`.
+
+### Windows (pratinjau desktop)
+
+Proyek ini sudah memiliki platform Windows di folder `windows/`. Sebelum menjalankan, siapkan:
+
+1. **Visual Studio 2022** dengan workload **Desktop development with C++** (termasuk MSVC, Windows SDK, dan CMake). Setelah itu `flutter doctor` harus menampilkan tanda centang untuk Visual Studio.
+2. **Developer Mode** Windows aktif (Settings → System → For developers → Development mode), karena build plugin Flutter di Windows membutuhkan dukungan symlink.
+
+Lalu jalankan:
+
+```bash
+flutter run -d windows
+```
+
+Database lokal tersimpan sebagai `finance.sqlite` di folder dokumen pengguna Windows. Untuk build rilis: `flutter build windows`.
+
+Jika skema database diubah, hasilkan ulang kode Drift:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+```
+
+## Build APK lewat GitHub Actions
+
+Workflow `.github/workflows/build-apk.yml` membangun APK rilis di cloud setiap kali
+kode di-push ke branch `main` (atau dipicu manual dari tab **Actions**).
+
+1. Buat repositori kosong di GitHub (misalnya `keuangan-saya`).
+2. Hubungkan dan push proyek dari folder `finance_application`:
+
+   ```bash
+   git remote add origin https://github.com/<username>/keuangan-saya.git
+   git push -u origin main
+   ```
+
+3. Buka repositori di GitHub → tab **Actions** → workflow **Build APK**.
+4. Setelah selesai, unduh artifact **keuangan-saya-apk** (berisi `app-release.apk`),
+   ekstrak, lalu pasang di HP Android.
+
+## Pengujian
+
+```bash
+flutter analyze
+flutter test
+```
+
+- `test/finance_calculations_test.dart`: perhitungan saldo, rekap bulanan, perbandingan, tren, arus kas harian, filter, dan pengelompokan.
+- `test/formatters_test.dart`: format rupiah, persentase, tanggal Indonesia, dan input nominal.
+- `test/finance_repository_test.dart`: seed kategori, CRUD transaksi dan kategori, serta foreign key pada database Drift in-memory.
+- `test/widget_test.dart`: alur utama UI (tambah/edit/hapus transaksi, filter riwayat, rekap bulanan & grafik, pengaturan, dan empty state).

@@ -1,0 +1,463 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/category_avatar.dart';
+import '../../core/widgets/data_error_view.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/month_selector.dart';
+import '../../core/widgets/transaction_tile.dart';
+import '../../domain/finance_calculations.dart';
+import '../../domain/models.dart';
+import '../../domain/transaction_type.dart';
+import '../../providers/app_providers.dart';
+import 'transaction_form_page.dart';
+
+class HistoryPage extends ConsumerWidget {
+  const HistoryPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dataAsync = ref.watch(financeDataProvider);
+    return SafeArea(
+      bottom: false,
+      child: dataAsync.when(
+        data: (data) => _HistoryContent(data: data),
+        loading: () => const LoadingView(),
+        error: (error, stackTrace) => const DataErrorView(),
+      ),
+    );
+  }
+}
+
+class _HistoryContent extends ConsumerWidget {
+  const _HistoryContent({required this.data});
+
+  final FinanceData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final filter = ref.watch(historyFilterProvider);
+    final filtered = filterTransactions(
+      data.transactions,
+      month: filter.month,
+      type: filter.type,
+      categoryId: filter.categoryId,
+    );
+    final grouped = groupTransactionsByDay(filtered);
+    final selectedCategory = data.categoryById(filter.categoryId);
+
+    final summary = filter.isActive
+        ? 'Menampilkan ${filtered.length} dari ${data.transactions.length} transaksi'
+        : '${data.transactions.length} transaksi tercatat';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+      children: [
+        Text('Riwayat Transaksi', style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        Text(summary, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 16),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              _FilterPill(
+                key: const ValueKey('filter-month'),
+                icon: Icons.calendar_month_rounded,
+                label: filter.month == null
+                    ? 'Semua bulan'
+                    : formatMonthYear(filter.month!),
+                active: filter.month != null,
+                onTap: () => _pickMonth(context, ref, filter.month),
+              ),
+              const SizedBox(width: 8),
+              _FilterPill(
+                key: const ValueKey('filter-type'),
+                icon: Icons.swap_vert_rounded,
+                label: switch (filter.type) {
+                  null => 'Semua jenis',
+                  TransactionType.income => 'Pemasukan',
+                  TransactionType.expense => 'Pengeluaran',
+                },
+                active: filter.type != null,
+                onTap: () => _pickType(context, ref, filter.type),
+              ),
+              const SizedBox(width: 8),
+              _FilterPill(
+                key: const ValueKey('filter-category'),
+                icon: Icons.category_outlined,
+                label: filter.categoryId == null
+                    ? 'Semua kategori'
+                    : 'Kategori: ${selectedCategory?.name ?? 'Terpilih'}',
+                active: filter.categoryId != null,
+                onTap: () => _pickCategory(
+                  context,
+                  ref,
+                  filter.type,
+                  filter.categoryId,
+                ),
+              ),
+              if (filter.isActive) ...[
+                const SizedBox(width: 8),
+                _FilterPill(
+                  key: const ValueKey('filter-reset'),
+                  icon: Icons.restart_alt_rounded,
+                  label: 'Reset',
+                  active: false,
+                  foreground: AppColors.expense,
+                  onTap: () => ref.read(historyFilterProvider.notifier).reset(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (data.transactions.isEmpty)
+          const EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'Belum ada transaksi',
+            message: 'Transaksi yang kamu catat akan muncul di sini.',
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 56),
+          )
+        else if (filtered.isEmpty)
+          EmptyState(
+            icon: Icons.search_off_rounded,
+            title: 'Tidak ada transaksi yang cocok',
+            message:
+                'Coba ubah atau reset filter untuk melihat transaksi lainnya.',
+            actionLabel: 'Reset Filter',
+            onAction: () => ref.read(historyFilterProvider.notifier).reset(),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
+          )
+        else
+          for (final entry in grouped.entries) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    formatDateGroupTitle(entry.key),
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 14),
+                  ),
+                ),
+                Text(
+                  '${entry.value.length} transaksi',
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              shadow: false,
+              child: Column(
+                children: [
+                  for (var index = 0; index < entry.value.length; index++) ...[
+                    TransactionTile(
+                      item: entry.value[index],
+                      onTap: () => _openTransaction(
+                        context,
+                        entry.value[index],
+                      ),
+                    ),
+                    if (index != entry.value.length - 1)
+                      const Divider(indent: 8, endIndent: 8),
+                  ],
+                ],
+              ),
+            ),
+          ],
+      ],
+    );
+  }
+
+  void _openTransaction(BuildContext context, TransactionWithCategory item) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TransactionFormPage(initial: item),
+      ),
+    );
+  }
+
+  Future<void> _pickMonth(
+    BuildContext context,
+    WidgetRef ref,
+    DateTime? current,
+  ) async {
+    final now = DateTime.now();
+    final result = await showMonthPicker(
+      context,
+      initialMonth: current ?? now,
+      selectedMonth: current,
+      lastMonth: monthStart(now),
+      firstMonth: DateTime(1990, 1),
+      allowClear: true,
+      clearLabel: 'Semua Bulan',
+    );
+    if (result == null || !context.mounted) return;
+    ref.read(historyFilterProvider.notifier).setMonth(result.month);
+  }
+
+  Future<void> _pickType(
+    BuildContext context,
+    WidgetRef ref,
+    TransactionType? current,
+  ) async {
+    final choice = await _showOptionSheet<TransactionType>(
+      context,
+      title: 'Jenis Transaksi',
+      selected: current,
+      options: [
+        const _FilterOption(
+          value: null,
+          label: 'Semua jenis',
+          leading: _IconBadge(
+            icon: Icons.apps_rounded,
+            color: AppColors.primary,
+            background: AppColors.primarySoft,
+          ),
+        ),
+        _FilterOption(
+          value: TransactionType.income,
+          label: 'Pemasukan',
+          leading: const _IconBadge(
+            icon: Icons.south_west_rounded,
+            color: AppColors.income,
+            background: AppColors.incomeSoft,
+          ),
+        ),
+        _FilterOption(
+          value: TransactionType.expense,
+          label: 'Pengeluaran',
+          leading: const _IconBadge(
+            icon: Icons.north_east_rounded,
+            color: AppColors.expense,
+            background: AppColors.expenseSoft,
+          ),
+        ),
+      ],
+    );
+    if (choice == null || !context.mounted) return;
+    ref.read(historyFilterProvider.notifier).setType(choice.value);
+  }
+
+  Future<void> _pickCategory(
+    BuildContext context,
+    WidgetRef ref,
+    TransactionType? type,
+    int? currentId,
+  ) async {
+    final categories = [
+      for (final category in data.categories)
+        if (type == null || category.type == type) category,
+    ];
+    final choice = await _showOptionSheet<int>(
+      context,
+      title: 'Kategori',
+      selected: currentId,
+      options: [
+        const _FilterOption(
+          value: null,
+          label: 'Semua kategori',
+          leading: _IconBadge(
+            icon: Icons.category_outlined,
+            color: AppColors.primary,
+            background: AppColors.primarySoft,
+          ),
+        ),
+        for (final category in categories)
+          _FilterOption(
+            value: category.id,
+            label: category.type == TransactionType.income
+                ? '${category.name} (Pemasukan)'
+                : category.name,
+            leading: CategoryAvatar(
+              iconKey: category.iconKey,
+              colorValue: category.colorValue,
+              archived: category.isArchived,
+              size: 36,
+              iconSize: 18,
+            ),
+          ),
+      ],
+    );
+    if (choice == null || !context.mounted) return;
+    ref.read(historyFilterProvider.notifier).setCategory(choice.value);
+  }
+}
+
+class _Choice<T> {
+  const _Choice(this.value);
+
+  final T? value;
+}
+
+class _FilterOption<T> {
+  const _FilterOption({
+    required this.value,
+    required this.label,
+    required this.leading,
+  });
+
+  final T? value;
+  final String label;
+  final Widget leading;
+}
+
+class _IconBadge extends StatelessWidget {
+  const _IconBadge({
+    required this.icon,
+    required this.color,
+    required this.background,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Icon(icon, size: 18, color: color),
+    );
+  }
+}
+
+Future<_Choice<T>?> _showOptionSheet<T>(
+  BuildContext context, {
+  required String title,
+  required T? selected,
+  required List<_FilterOption<T>> options,
+}) {
+  return showModalBottomSheet<_Choice<T>>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      final theme = Theme.of(sheetContext);
+      final maxHeight = MediaQuery.of(sheetContext).size.height * 0.68;
+      return SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            children: [
+              Text(title, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              for (final option in options)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Material(
+                    color: option.value == selected
+                        ? AppColors.primarySoft
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(sheetContext).pop(
+                        _Choice<T>(option.value),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 11,
+                        ),
+                        child: Row(
+                          children: [
+                            option.leading,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                option.label,
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: option.value == selected
+                                      ? AppColors.primaryDark
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (option.value == selected)
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.foreground,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final Color? foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = foreground ?? (active ? AppColors.primaryDark : AppColors.textSecondary);
+    return Material(
+      color: active ? AppColors.primarySoft : Colors.white,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: active
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : AppColors.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: foreground ??
+                      (active ? AppColors.primaryDark : AppColors.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
