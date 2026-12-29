@@ -26,10 +26,12 @@ abstract final class AppColors {
           .withSaturation(0.12)
           .withLightness(0.96)
           .toColor();
-  static Color get income => primary;
-  static Color get incomeSoft => primarySoft;
-  static Color get expense => accent;
-  static Color get expenseSoft => accentSoft;
+  static const income = Color(0xFF16835D);
+  static Color get incomeSoft =>
+      HSLColor.fromColor(income).withLightness(0.93).toColor();
+  static const expense = Color(0xFFD94B45);
+  static Color get expenseSoft =>
+      HSLColor.fromColor(expense).withLightness(0.93).toColor();
   static Color get accent =>
       HSLColor.fromColor(_seed)
           .withHue((HSLColor.fromColor(_seed).hue + 35) % 360)
@@ -59,10 +61,22 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
         surfaceContainerLowest: AppColors.surface,
-        surfaceContainerLow: Color.lerp(Colors.white, AppColors.primarySoft, 0.24)!,
+        surfaceContainerLow: Color.lerp(
+          Colors.white,
+          AppColors.primarySoft,
+          0.24,
+        )!,
         surfaceContainer: Color.lerp(Colors.white, AppColors.primarySoft, 0.4)!,
-        surfaceContainerHigh: Color.lerp(Colors.white, AppColors.primarySoft, 0.58)!,
-        surfaceContainerHighest: Color.lerp(Colors.white, AppColors.primarySoft, 0.76)!,
+        surfaceContainerHigh: Color.lerp(
+          Colors.white,
+          AppColors.primarySoft,
+          0.58,
+        )!,
+        surfaceContainerHighest: Color.lerp(
+          Colors.white,
+          AppColors.primarySoft,
+          0.76,
+        )!,
         outline: const Color(0xFF8A9791),
         outlineVariant: AppColors.border,
       );
