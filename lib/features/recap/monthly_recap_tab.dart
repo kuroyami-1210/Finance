@@ -202,17 +202,18 @@ class _NetSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final net = totals.net;
     final String statusLabel;
     final IconData statusIcon;
     if (net > 0) {
-      statusLabel = 'Surplus';
+      statusLabel = strings.surplus;
       statusIcon = Icons.trending_up_rounded;
     } else if (net < 0) {
-      statusLabel = 'Defisit';
+      statusLabel = strings.deficit;
       statusIcon = Icons.trending_down_rounded;
     } else {
-      statusLabel = 'Seimbang';
+      statusLabel = strings.balanced;
       statusIcon = Icons.trending_flat_rounded;
     }
 
@@ -249,7 +250,7 @@ class _NetSummaryCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Selisih Bulan',
+                          strings.monthDifference,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.84),
                             fontSize: 13.5,
@@ -304,7 +305,7 @@ class _NetSummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Pemasukan - pengeluaran · ${formatMonthYear(month)}',
+                    '${strings.incomeMinusExpense} · ${formatMonthYear(month)}',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.72),
                       fontSize: 12.5,
@@ -353,21 +354,22 @@ class _TotalCard extends StatelessWidget {
     return Icons.trending_flat_rounded;
   }
 
-  String get _deltaText {
+  String _deltaText(AppStrings strings) {
     if (comparison.previous == 0) {
-      if (comparison.current == 0) return 'Tetap · Rp 0';
-      return '${formatSignedRupiah(comparison.change)} (baru)';
+      if (comparison.current == 0) return strings.unchangedZero;
+      return '${formatSignedRupiah(comparison.change)} (${strings.newValue})';
     }
     return '${formatSignedRupiah(comparison.change)} '
         '(${formatSignedPercent(comparison.percentChange!)})';
   }
 
-  String get _caption => comparison.previous == 0
-      ? 'Belum ada data bulan lalu'
-      : 'dari bulan lalu';
+  String _caption(AppStrings strings) => comparison.previous == 0
+      ? strings.noDataLastMonth
+      : strings.fromLastMonth;
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final accent = isIncome ? AppColors.income : AppColors.expense;
     final soft = isIncome ? AppColors.incomeSoft : AppColors.expenseSoft;
     final icon = isIncome ? Icons.south_west_rounded : Icons.north_east_rounded;
@@ -433,7 +435,7 @@ class _TotalCard extends StatelessWidget {
                 Icon(_trendIcon, size: 14, color: trendColor),
                 const SizedBox(width: 3),
                 Text(
-                  _deltaText,
+                  _deltaText(strings),
                   key: comparisonKey,
                   style: TextStyle(
                     color: trendColor,
@@ -446,7 +448,7 @@ class _TotalCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            _caption,
+            _caption(strings),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

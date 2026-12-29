@@ -388,6 +388,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.preferences.themeSeed, 0xFF1976D2);
 
+    await tester.tap(find.byKey(const ValueKey('theme-custom')));
+    await tester.pumpAndSettle();
+    final colorWheel = find.byKey(const ValueKey('theme-color-wheel'));
+    expect(colorWheel, findsOneWidget);
+    await tester.drag(colorWheel, const Offset(65, -40));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('theme-custom-save')));
+    await tester.pumpAndSettle();
+    expect(repository.preferences.themeSeed, isNot(0xFF1976D2));
+
     await tester.tap(find.byKey(const ValueKey('settings-language')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English').last);

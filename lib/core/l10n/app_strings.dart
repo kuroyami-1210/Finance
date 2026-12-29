@@ -46,6 +46,7 @@ class AppStrings {
       isEnglish ? 'This Month’s Report' : 'Rekap Bulan Ini';
   String get language => isEnglish ? 'Language' : 'Bahasa';
   String get themeColor => isEnglish ? 'Theme color' : 'Tema warna';
+  String get brightness => isEnglish ? 'Brightness' : 'Kecerahan';
   String get categories => isEnglish ? 'Categories' : 'Kategori';
   String get manageCategories => isEnglish
       ? 'Manage income and expense categories.'
@@ -249,6 +250,7 @@ class AppStrings {
       isEnglish ? 'No data last month' : 'Belum ada data bulan lalu';
   String get fromLastMonth => isEnglish ? 'from last month' : 'dari bulan lalu';
   String get monthAbbreviation => isEnglish ? 'mo' : 'bln';
+  String get categoriesLabel => isEnglish ? 'categories' : 'kategori';
   String get totalExpense => isEnglish ? 'Total expense' : 'Total Pengeluaran';
   String get totalIncome => isEnglish ? 'Total income' : 'Total Pemasukan';
   String get categoryCount => isEnglish ? 'categories' : 'kategori';

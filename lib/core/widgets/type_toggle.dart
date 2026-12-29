@@ -87,19 +87,19 @@ class _TypeButton extends StatelessWidget {
           curve: Curves.easeOut,
           height: 46,
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? AppColors.primarySoft : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
-                  ? color.withValues(alpha: 0.35)
+                  ? AppColors.primary.withValues(alpha: 0.35)
                   : Colors.transparent,
             ),
             boxShadow: selected
-                ? const [
+                ? [
                     BoxShadow(
-                      color: Color(0x0F123B2E),
+                      color: AppColors.primaryDark.withValues(alpha: 0.08),
                       blurRadius: 8,
-                      offset: Offset(0, 2),
+                      offset: const Offset(0, 2),
                     ),
                   ]
                 : null,

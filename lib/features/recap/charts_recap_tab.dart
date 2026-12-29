@@ -683,6 +683,7 @@ class _RangeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -711,7 +712,7 @@ class _RangeSelector extends StatelessWidget {
                       vertical: 7,
                     ),
                     child: Text(
-                      '${_options[index]} bln',
+                      '${_options[index]} ${strings.monthAbbreviation}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: selected == _options[index]
@@ -827,7 +828,7 @@ class _DonutChart extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     active == null
-                        ? '${entries.length} kategori'
+                        ? '${entries.length} ${strings.categoriesLabel}'
                         : formatSharePercent(active.share),
                     style: TextStyle(
                       fontSize: 11,

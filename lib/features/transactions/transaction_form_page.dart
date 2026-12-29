@@ -357,6 +357,22 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                             : option.label,
                       ),
                       selected: _kind == option,
+                      selectedColor: AppColors.primarySoft,
+                      backgroundColor: AppColors.surface,
+                      side: BorderSide(
+                        color: _kind == option
+                            ? AppColors.primary
+                            : AppColors.border,
+                      ),
+                      labelStyle: TextStyle(
+                        color: _kind == option
+                            ? AppColors.primaryDark
+                            : AppColors.textSecondary,
+                        fontWeight: _kind == option
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
+                      showCheckmark: false,
                       onSelected: (_) => _onKindChanged(option),
                     ),
                 ],
@@ -386,6 +402,25 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                     ),
                   ],
                   selected: {_wallet},
+                  style: ButtonStyle(
+                    backgroundColor: WidgetStateProperty.resolveWith((states) {
+                      return states.contains(WidgetState.selected)
+                          ? AppColors.primarySoft
+                          : AppColors.surface;
+                    }),
+                    foregroundColor: WidgetStateProperty.resolveWith((states) {
+                      return states.contains(WidgetState.selected)
+                          ? AppColors.primaryDark
+                          : AppColors.textSecondary;
+                    }),
+                    side: WidgetStateProperty.resolveWith((states) {
+                      return BorderSide(
+                        color: states.contains(WidgetState.selected)
+                            ? AppColors.primary
+                            : AppColors.border,
+                      );
+                    }),
+                  ),
                   onSelectionChanged: (selected) =>
                       setState(() => _wallet = selected.first),
                 ),
@@ -567,13 +602,12 @@ class _CategoryChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = archivedColor(category);
     return Material(
-      color: selected ? color.withValues(alpha: 0.13) : Colors.white,
+      color: selected ? AppColors.primarySoft : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: selected ? color : AppColors.border,
+          color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -588,7 +622,7 @@ class _CategoryChoice extends StatelessWidget {
               Icon(
                 categoryIconFor(category.iconKey),
                 size: 17,
-                color: selected ? color : AppColors.textSecondary,
+                color: selected ? AppColors.primary : AppColors.textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
@@ -617,10 +651,6 @@ class _CategoryChoice extends StatelessWidget {
       ),
     );
   }
-
-  Color archivedColor(CategoryRecord category) => category.isArchived
-      ? AppColors.textSecondary
-      : Color(category.colorValue);
 }
 
 class _NoCategoryNotice extends StatelessWidget {

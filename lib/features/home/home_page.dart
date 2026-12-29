@@ -295,43 +295,38 @@ class _WalletBalancesCard extends StatelessWidget {
         .withLightness(0.28)
         .toColor();
     return AppCard(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       bordered: false,
       gradient: LinearGradient(
         colors: [primaryDark, AppColors.primary],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 176),
-        child: Row(
-          children: [
-            Expanded(
-              child: _BalanceSection(
-                label: strings.walletCash,
-                amount: cash,
-                keyName: 'home-cash-balance',
-                icon: Icons.payments_rounded,
-                strings: strings,
-              ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _BalanceSection(
+              label: strings.walletCash,
+              amount: cash,
+              keyName: 'home-cash-balance',
+              icon: Icons.payments_rounded,
             ),
-            Container(
-              width: 1,
-              height: 104,
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              color: Colors.white.withValues(alpha: 0.35),
+          ),
+          Container(
+            width: 1,
+            height: 72,
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            color: Colors.white.withValues(alpha: 0.35),
+          ),
+          Expanded(
+            child: _BalanceSection(
+              label: strings.walletBalance,
+              amount: balance,
+              keyName: 'home-saldo-balance',
+              icon: Icons.account_balance_wallet_rounded,
             ),
-            Expanded(
-              child: _BalanceSection(
-                label: strings.walletBalance,
-                amount: balance,
-                keyName: 'home-saldo-balance',
-                icon: Icons.account_balance_wallet_rounded,
-                strings: strings,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -343,14 +338,12 @@ class _BalanceSection extends StatelessWidget {
     required this.amount,
     required this.keyName,
     required this.icon,
-    required this.strings,
   });
 
   final String label;
   final int amount;
   final String keyName;
   final IconData icon;
-  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
@@ -358,17 +351,17 @@ class _BalanceSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 27, color: Colors.white),
-        const SizedBox(height: 12),
+        Icon(icon, size: 21, color: Colors.white),
+        const SizedBox(height: 6),
         Text(
           label,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.9),
-            fontSize: 15,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         SizedBox(
           width: double.infinity,
           child: FittedBox(
@@ -379,7 +372,7 @@ class _BalanceSection extends StatelessWidget {
               key: ValueKey(keyName),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 25,
+                fontSize: 21,
                 fontWeight: FontWeight.w800,
               ),
             ),
