@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/category_avatar.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
+import '../../domain/wallet.dart';
 
 class TransactionDetailPage extends StatelessWidget {
   const TransactionDetailPage({super.key, required this.item});
@@ -56,7 +57,11 @@ class TransactionDetailPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    '${income ? '+' : '-'}${formatRupiah(tx.amount)}',
+                    '${tx.kind == TransactionKind.regular
+                        ? income
+                              ? '+'
+                              : '-'
+                        : ''}${formatRupiah(tx.amount)}',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: income ? AppColors.income : AppColors.expense,
                     ),
@@ -66,6 +71,19 @@ class TransactionDetailPage extends StatelessWidget {
                     label: strings.date,
                     value: formatFullDate(tx.date),
                   ),
+                  _DetailLine(
+                    label: 'Dompet',
+                    value: tx.kind == TransactionKind.regular
+                        ? tx.wallet.label
+                        : tx.kind == TransactionKind.cashWithdrawal
+                        ? 'Saldo → Cash'
+                        : 'Cash → Saldo',
+                  ),
+                  if (tx.adminFee > 0)
+                    _DetailLine(
+                      label: 'Biaya Admin',
+                      value: formatRupiah(tx.adminFee),
+                    ),
                   _DetailLine(
                     label: strings.recordedAt,
                     value: DateFormat(

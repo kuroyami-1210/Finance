@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/finance_calculations.dart';
 import '../domain/models.dart';
 import '../domain/transaction_type.dart';
+import '../domain/wallet.dart';
 import 'database.dart';
 
 /// Akses data keuangan di atas Drift.
@@ -89,6 +90,9 @@ class FinanceRepository {
     required int categoryId,
     required DateTime date,
     required String note,
+    Wallet wallet = Wallet.balance,
+    TransactionKind kind = TransactionKind.regular,
+    int adminFee = 0,
   }) {
     final now = _clock();
     final normalizedDate = DateTime(date.year, date.month, date.day);
@@ -97,6 +101,9 @@ class FinanceRepository {
         .insert(
           TransactionsCompanion.insert(
             type: type,
+            wallet: Value(wallet),
+            kind: Value(kind),
+            adminFee: Value(adminFee),
             amount: amount,
             categoryId: categoryId,
             date: normalizedDate,
@@ -115,6 +122,9 @@ class FinanceRepository {
     required int categoryId,
     required DateTime date,
     required String note,
+    Wallet wallet = Wallet.balance,
+    TransactionKind kind = TransactionKind.regular,
+    int adminFee = 0,
   }) async {
     final existing = await (_db.select(
       _db.transactions,
@@ -128,6 +138,9 @@ class FinanceRepository {
     )..where((table) => table.id.equals(id))).write(
       TransactionsCompanion(
         type: Value(type),
+        wallet: Value(wallet),
+        kind: Value(kind),
+        adminFee: Value(adminFee),
         amount: Value(amount),
         categoryId: Value(categoryId),
         date: Value(normalizedDate),

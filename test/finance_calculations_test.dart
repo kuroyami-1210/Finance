@@ -2,6 +2,7 @@ import 'package:finance_application/data/database.dart';
 import 'package:finance_application/domain/finance_calculations.dart';
 import 'package:finance_application/domain/models.dart';
 import 'package:finance_application/domain/transaction_type.dart';
+import 'package:finance_application/domain/wallet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CategoryRecord _category(int id, String name, TransactionType type) {
@@ -24,12 +25,18 @@ TransactionWithCategory _tx(
   required CategoryRecord category,
   required DateTime date,
   String note = '',
+  Wallet wallet = Wallet.balance,
+  TransactionKind kind = TransactionKind.regular,
+  int adminFee = 0,
 }) {
   final normalized = DateTime(date.year, date.month, date.day);
   return TransactionWithCategory(
     transaction: TransactionRecord(
       id: id,
       type: type,
+      wallet: wallet,
+      kind: kind,
+      adminFee: adminFee,
       amount: amount,
       categoryId: category.id,
       date: normalized,
@@ -92,6 +99,64 @@ void main() {
     test('tanpa transaksi saldo nol', () {
       expect(calculateBalance(const []), 0);
     });
+  });
+
+  group('saldo Cash dan Saldo', () {
+    test('transfer memindahkan dana dan memotong biaya admin dari sumber', () {
+      final transactions = [
+        _tx(
+          1,
+          type: TransactionType.income,
+          amount: 500000,
+          category: salary,
+          date: DateTime(2026, 7, 1),
+          wallet: Wallet.cash,
+        ),
+        _tx(
+          2,
+          type: TransactionType.expense,
+          amount: 100000,
+          category: food,
+          date: DateTime(2026, 7, 2),
+          kind: TransactionKind.cashWithdrawal,
+          adminFee: 2500,
+        ),
+        _tx(
+          3,
+          type: TransactionType.expense,
+          amount: 50000,
+          category: food,
+          date: DateTime(2026, 7, 3),
+          kind: TransactionKind.topUp,
+          adminFee: 1000,
+        ),
+      ];
+      final result = calculateWalletBalances(transactions);
+      expect(result.cash, 549000);
+      expect(result.balance, -52500);
+      expect(result.cash + result.balance, 496500);
+    });
+
+    test(
+      'rekap transfer mengecualikan nominal dan mencatat admin sebagai expense',
+      () {
+        final transactions = [
+          _tx(
+            1,
+            type: TransactionType.expense,
+            amount: 100000,
+            category: food,
+            date: DateTime(2026, 7, 3),
+            kind: TransactionKind.topUp,
+            adminFee: 1000,
+          ),
+        ];
+        final totals = totalsForMonth(transactions, DateTime(2026, 7));
+        expect(totals.income, 0);
+        expect(totals.expense, 1000);
+        expect(totals.count, 1);
+      },
+    );
   });
 
   group('rekap bulanan', () {

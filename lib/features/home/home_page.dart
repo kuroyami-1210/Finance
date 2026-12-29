@@ -40,7 +40,7 @@ class _HomeContent extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
     final currentMonth = monthStart(now);
-    final balance = calculateBalance(data.transactions);
+    final balances = calculateWalletBalances(data.transactions);
     final totals = totalsForMonth(data.transactions, currentMonth);
     final recent = data.transactions.take(5).toList();
 
@@ -86,7 +86,27 @@ class _HomeContent extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        _BalanceCard(balance: balance),
+        Row(
+          children: [
+            Expanded(
+              child: _WalletBalanceCard(
+                label: 'Cash',
+                amount: balances.cash,
+                keyName: 'home-cash-balance',
+                icon: Icons.payments_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _WalletBalanceCard(
+                label: 'Saldo',
+                amount: balances.balance,
+                keyName: 'home-saldo-balance',
+                icon: Icons.account_balance_wallet_rounded,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 14),
         IntrinsicHeight(
           child: Row(
@@ -272,109 +292,57 @@ class _HomeContent extends ConsumerWidget {
   }
 }
 
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance});
+class _WalletBalanceCard extends StatelessWidget {
+  const _WalletBalanceCard({
+    required this.label,
+    required this.amount,
+    required this.keyName,
+    required this.icon,
+  });
 
-  final int balance;
+  final String label;
+  final int amount;
+  final String keyName;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
       bordered: false,
       gradient: const LinearGradient(
         colors: [Color(0xFF0A594A), Color(0xFF12876E)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -55,
-              right: -35,
-              child: _DecorativeCircle(size: 170, opacity: 0.07),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: Colors.white),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.88),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
-            Positioned(
-              bottom: -70,
-              left: -25,
-              child: _DecorativeCircle(size: 160, opacity: 0.05),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          size: 19,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Saldo Utama',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        formatRupiah(balance),
-                        key: const ValueKey('home-balance'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1.0,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatRupiah(amount),
+              key: ValueKey(keyName),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DecorativeCircle extends StatelessWidget {
-  const _DecorativeCircle({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: opacity),
-        shape: BoxShape.circle,
+          ),
+        ],
       ),
     );
   }

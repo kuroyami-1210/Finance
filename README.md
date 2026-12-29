@@ -5,9 +5,10 @@ Semua data disimpan secara lokal di perangkat menggunakan SQLite (Drift).
 
 ## Fitur
 
-- **Saldo utama** dihitung otomatis dari `total pemasukan - total pengeluaran`; kartu saldo hanya menampilkan label dan nominal.
-- **Transaksi** pemasukan dan pengeluaran: jenis, nominal, kategori, tanggal, dan catatan. Edit/hapus tersedia selama 10 menit sejak transaksi dicatat.
-- **Beranda**: kartu saldo utama, ringkasan bulan ini, transaksi terbaru, dan kartu menuju rekap bulanan.
+- **Saldo Cash dan Saldo** tampil dalam dua kartu sejajar di Beranda.
+- **Transaksi** pemasukan/pengeluaran dapat diarahkan ke Cash atau Saldo. Tarik Tunai memindahkan Saldo ke Cash; Top Up memindahkan Cash ke Saldo. Keduanya mendukung biaya admin yang dipotong dari dompet sumber dan dihitung sebagai pengeluaran.
+- **Edit/hapus transaksi** tersedia selama 10 menit sejak transaksi dicatat.
+- **Beranda**: dua kartu dompet, ringkasan bulan ini, transaksi terbaru, dan kartu menuju rekap bulanan.
 - **Riwayat**: transaksi dikelompokkan per tanggal dengan filter bulan, jenis, dan kategori.
 - **Rekap Bulanan**: total pemasukan, pengeluaran, selisih, perbandingan dengan bulan sebelumnya, serta rincian per kategori.
 - **Rekap Grafik**: tren bulanan (3/6/12 bulan), komposisi kategori (donat interaktif), dan arus kas harian.

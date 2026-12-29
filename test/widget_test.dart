@@ -3,6 +3,7 @@ import 'package:finance_application/core/utils/formatters.dart';
 import 'package:finance_application/data/database.dart';
 import 'package:finance_application/domain/finance_calculations.dart';
 import 'package:finance_application/domain/transaction_type.dart';
+import 'package:finance_application/domain/wallet.dart';
 import 'package:finance_application/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,7 +70,8 @@ void main() {
     final repository = FakeFinanceRepository();
     await _pumpApp(tester, repository);
 
-    expect(_textOf(tester, 'home-balance'), 'Rp 0');
+    expect(_textOf(tester, 'home-cash-balance'), 'Rp 0');
+    expect(_textOf(tester, 'home-saldo-balance'), 'Rp 0');
     expect(find.text('Belum ada transaksi'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('home-add-transaction')));
@@ -85,6 +87,16 @@ void main() {
       find.byKey(const ValueKey('amount-field')),
       '250000',
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('note-field')),
+      220,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('transaction-form-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.enterText(
       find.byKey(const ValueKey('note-field')),
       'Makan siang',
@@ -96,7 +108,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Catat Transaksi'), findsNothing);
-    expect(_textOf(tester, 'home-balance'), '-Rp 250.000');
+    expect(_textOf(tester, 'home-cash-balance'), 'Rp 0');
+    expect(_textOf(tester, 'home-saldo-balance'), '-Rp 250.000');
     expect(find.text('Makan siang'), findsOneWidget);
     expect(find.text('-Rp 250.000'), findsWidgets);
 
@@ -108,6 +121,42 @@ void main() {
     expect(saved.single.category.name, 'Makan');
     expect(saved.single.transaction.dayKey, dayKeyFor(DateTime.now()));
   });
+
+  testWidgets(
+    'tarik tunai memindahkan saldo ke cash dan mencatat biaya admin',
+    (tester) async {
+      final repository = FakeFinanceRepository();
+      await _pumpApp(tester, repository);
+      await tester.tap(find.byKey(const ValueKey('home-add-transaction')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('transaction-kind-cashWithdrawal')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Saldo → Cash'), findsOneWidget);
+      expect(find.byKey(const ValueKey('transaction-wallet')), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('amount-field')),
+        '100000',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('admin-fee-field')),
+        '2500',
+      );
+      await tester.tap(find.byKey(const ValueKey('save-transaction')));
+      await tester.pumpAndSettle();
+
+      expect(_textOf(tester, 'home-cash-balance'), 'Rp 100.000');
+      expect(_textOf(tester, 'home-saldo-balance'), '-Rp 102.500');
+      expect(
+        repository.transactions.single.transaction.kind,
+        TransactionKind.cashWithdrawal,
+      );
+      expect(repository.transactions.single.transaction.adminFee, 2500);
+    },
+  );
 
   testWidgets('riwayat: filter jenis, ubah, dan hapus transaksi', (
     tester,
@@ -170,6 +219,16 @@ void main() {
     expect(find.text('Edit Transaksi'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('amount-field')), '55000');
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('note-field')),
+      220,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('transaction-form-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.enterText(
       find.byKey(const ValueKey('note-field')),
       'Makan malam',

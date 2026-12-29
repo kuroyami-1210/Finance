@@ -1,6 +1,7 @@
 import '../data/database.dart';
 import 'models.dart';
 import 'transaction_type.dart';
+import 'wallet.dart';
 
 /// Awal bulan (tanggal 1, pukul 00.00 waktu lokal).
 DateTime monthStart(DateTime date) => DateTime(date.year, date.month);
@@ -20,16 +21,44 @@ String monthKey(DateTime month) =>
 String dayKeyFor(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-/// Total saldo utama: seluruh pemasukan - seluruh pengeluaran.
-int calculateBalance(Iterable<TransactionWithCategory> transactions) {
+class WalletBalances {
+  const WalletBalances({required this.cash, required this.balance});
+
+  final int cash;
+  final int balance;
+}
+
+WalletBalances calculateWalletBalances(
+  Iterable<TransactionWithCategory> transactions,
+) {
+  var cash = 0;
   var balance = 0;
   for (final item in transactions) {
-    final amount = item.transaction.amount;
-    balance += item.transaction.type == TransactionType.income
-        ? amount
-        : -amount;
+    final tx = item.transaction;
+    final amount = tx.amount;
+    switch (tx.kind) {
+      case TransactionKind.regular:
+        final delta = tx.type == TransactionType.income ? amount : -amount;
+        if (tx.wallet == Wallet.cash) {
+          cash += delta;
+        } else {
+          balance += delta;
+        }
+      case TransactionKind.cashWithdrawal:
+        balance -= amount + tx.adminFee;
+        cash += amount;
+      case TransactionKind.topUp:
+        cash -= amount + tx.adminFee;
+        balance += amount;
+    }
   }
-  return balance;
+  return WalletBalances(cash: cash, balance: balance);
+}
+
+/// Saldo gabungan Cash dan Saldo.
+int calculateBalance(Iterable<TransactionWithCategory> transactions) {
+  final balances = calculateWalletBalances(transactions);
+  return balances.cash + balances.balance;
 }
 
 const transactionEditWindow = Duration(minutes: 10);
@@ -152,12 +181,18 @@ MonthTotals _totalsForTransactions(
   var expense = 0;
   var count = 0;
   for (final item in transactions) {
-    if (item.transaction.type == TransactionType.income) {
-      income += item.transaction.amount;
-    } else {
-      expense += item.transaction.amount;
+    final tx = item.transaction;
+    if (tx.kind == TransactionKind.regular) {
+      if (tx.type == TransactionType.income) {
+        income += tx.amount;
+      } else {
+        expense += tx.amount;
+      }
+      count++;
+    } else if (tx.adminFee > 0) {
+      expense += tx.adminFee;
+      count++;
     }
-    count++;
   }
   return MonthTotals(income: income, expense: expense, count: count);
 }
@@ -186,13 +221,17 @@ List<CategoryTotal> _categoryBreakdown(
   final categoryById = <int, CategoryRecord>{};
 
   for (final item in transactions) {
-    if (item.transaction.type != type) continue;
+    final tx = item.transaction;
+    final amount = tx.kind == TransactionKind.regular
+        ? (tx.type == type ? tx.amount : 0)
+        : (type == TransactionType.expense ? tx.adminFee : 0);
+    if (amount <= 0) continue;
     final category = item.category;
     categoryById[category.id] = category;
     amountByCategory.update(
       category.id,
-      (value) => value + item.transaction.amount,
-      ifAbsent: () => item.transaction.amount,
+      (value) => value + amount,
+      ifAbsent: () => amount,
     );
   }
 
@@ -283,12 +322,17 @@ List<DailyCashflowPoint> buildDailyCashflow(
   final normalizedMonth = monthStart(month);
 
   for (final item in transactionsInMonth(allTransactions, normalizedMonth)) {
-    final day = item.transaction.date.day;
+    final tx = item.transaction;
+    final day = tx.date.day;
     if (day < 1 || day > count) continue;
-    if (item.transaction.type == TransactionType.income) {
-      incomeByDay[day] += item.transaction.amount;
+    if (tx.kind == TransactionKind.regular) {
+      if (tx.type == TransactionType.income) {
+        incomeByDay[day] += tx.amount;
+      } else {
+        expenseByDay[day] += tx.amount;
+      }
     } else {
-      expenseByDay[day] += item.transaction.amount;
+      expenseByDay[day] += tx.adminFee;
     }
   }
 

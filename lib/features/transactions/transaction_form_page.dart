@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../domain/finance_calculations.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
+import '../../domain/wallet.dart';
 import '../../providers/app_providers.dart';
 
 class TransactionFormPage extends ConsumerStatefulWidget {
@@ -29,6 +30,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
   late TransactionType _type;
+  late Wallet _wallet;
+  late TransactionKind _kind;
+  late final TextEditingController _adminFeeController;
   int? _categoryId;
   late DateTime _date;
   bool _saving = false;
@@ -46,6 +50,13 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     super.initState();
     final initial = widget.initial;
     _type = initial?.transaction.type ?? TransactionType.expense;
+    _wallet = initial?.transaction.wallet ?? Wallet.balance;
+    _kind = initial?.transaction.kind ?? TransactionKind.regular;
+    _adminFeeController = TextEditingController(
+      text: initial == null || initial.transaction.adminFee == 0
+          ? ''
+          : formatThousands(initial.transaction.adminFee),
+    );
     _categoryId = initial?.transaction.categoryId;
     final rawDate = initial?.transaction.date ?? DateTime.now();
     _date = DateTime(rawDate.year, rawDate.month, rawDate.day);
@@ -71,6 +82,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     _lockTimer?.cancel();
     _amountController.dispose();
     _noteController.dispose();
+    _adminFeeController.dispose();
     super.dispose();
   }
 
@@ -89,6 +101,20 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     setState(() {
       _type = value;
       _categoryId = null;
+    });
+  }
+
+  void _onKindChanged(TransactionKind value) {
+    if (value == _kind) return;
+    setState(() {
+      _kind = value;
+      if (value == TransactionKind.cashWithdrawal) {
+        _wallet = Wallet.balance;
+        _type = TransactionType.expense;
+      } else if (value == TransactionKind.topUp) {
+        _wallet = Wallet.cash;
+        _type = TransactionType.expense;
+      }
     });
   }
 
@@ -129,7 +155,12 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
 
     final allCategories =
         ref.read(categoriesProvider).value ?? const <CategoryRecord>[];
-    final available = _availableCategories(allCategories);
+    final transferCategories = allCategories
+        .where((category) => category.type == TransactionType.expense)
+        .toList();
+    final available = _kind == TransactionKind.regular
+        ? _availableCategories(allCategories)
+        : transferCategories;
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -141,15 +172,23 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       return;
     }
 
-    var selected = available.first;
+    var selected = _kind == TransactionKind.regular
+        ? available.first
+        : available.firstWhere(
+            (category) => category.name.toLowerCase() == 'lainnya',
+            orElse: () => available.first,
+          );
     for (final category in available) {
-      if (category.id == _categoryId) {
+      if (_kind == TransactionKind.regular && category.id == _categoryId) {
         selected = category;
         break;
       }
     }
 
     final amount = parseRupiahInput(_amountController.text);
+    final adminFee = _kind == TransactionKind.regular
+        ? 0
+        : parseRupiahInput(_adminFeeController.text);
     final note = _noteController.text.trim();
     final repository = ref.read(financeRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
@@ -166,6 +205,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           categoryId: selected.id,
           date: _date,
           note: note,
+          wallet: _wallet,
+          kind: _kind,
+          adminFee: adminFee,
         );
       } else {
         await repository.addTransaction(
@@ -174,6 +216,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           categoryId: selected.id,
           date: _date,
           note: note,
+          wallet: _wallet,
+          kind: _kind,
+          adminFee: adminFee,
         );
       }
       if (!mounted) return;
@@ -282,6 +327,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         child: Form(
           key: _formKey,
           child: ListView(
+            key: const ValueKey('transaction-form-list'),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
               if (_isEditing && !_canModify) ...[
@@ -300,7 +346,60 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               ],
               _FieldLabel('Jenis Transaksi'),
               const SizedBox(height: 8),
-              TypeToggle(value: _type, onChanged: _onTypeChanged),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in TransactionKind.values)
+                    ChoiceChip(
+                      key: ValueKey('transaction-kind-${option.name}'),
+                      label: Text(
+                        option == TransactionKind.regular
+                            ? 'Biasa'
+                            : option.label,
+                      ),
+                      selected: _kind == option,
+                      onSelected: (_) => _onKindChanged(option),
+                    ),
+                ],
+              ),
+              if (_kind == TransactionKind.regular) ...[
+                const SizedBox(height: 14),
+                TypeToggle(value: _type, onChanged: _onTypeChanged),
+                const SizedBox(height: 14),
+                _FieldLabel(
+                  _type == TransactionType.income ? 'Masuk ke' : 'Bayar dari',
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<Wallet>(
+                  key: const ValueKey('transaction-wallet'),
+                  segments: const [
+                    ButtonSegment(
+                      value: Wallet.cash,
+                      label: Text('Cash'),
+                      icon: Icon(Icons.payments_outlined),
+                    ),
+                    ButtonSegment(
+                      value: Wallet.balance,
+                      label: Text('Saldo'),
+                      icon: Icon(Icons.account_balance_wallet_outlined),
+                    ),
+                  ],
+                  selected: {_wallet},
+                  onSelectionChanged: (selected) =>
+                      setState(() => _wallet = selected.first),
+                ),
+              ] else ...[
+                const SizedBox(height: 14),
+                Text(
+                  _kind == TransactionKind.cashWithdrawal
+                      ? 'Saldo → Cash'
+                      : 'Cash → Saldo',
+                  key: const ValueKey('transfer-direction'),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(color: AppColors.primary),
+                ),
+              ],
               const SizedBox(height: 22),
               _FieldLabel('Nominal'),
               const SizedBox(height: 8),
@@ -333,27 +432,44 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 validator: _validateAmount,
               ),
               const SizedBox(height: 22),
-              _FieldLabel('Kategori'),
-              const SizedBox(height: 8),
-              if (available.isEmpty)
-                _NoCategoryNotice(
-                  typeLabel: isExpense ? 'pengeluaran' : 'pemasukan',
-                  onOpenSettings: _openSettings,
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final category in available)
-                      _CategoryChoice(
-                        key: ValueKey('category-${category.id}'),
-                        category: category,
-                        selected: category.id == effectiveCategoryId,
-                        onTap: () => setState(() => _categoryId = category.id),
-                      ),
-                  ],
+              if (_kind != TransactionKind.regular) ...[
+                _FieldLabel('Biaya Admin'),
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey('admin-fee-field'),
+                  controller: _adminFeeController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [RupiahInputFormatter()],
+                  decoration: const InputDecoration(
+                    prefixText: 'Rp ',
+                    hintText: '0',
+                  ),
                 ),
+                const SizedBox(height: 22),
+              ] else ...[
+                _FieldLabel('Kategori'),
+                const SizedBox(height: 8),
+                if (available.isEmpty)
+                  _NoCategoryNotice(
+                    typeLabel: isExpense ? 'pengeluaran' : 'pemasukan',
+                    onOpenSettings: _openSettings,
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final category in available)
+                        _CategoryChoice(
+                          key: ValueKey('category-${category.id}'),
+                          category: category,
+                          selected: category.id == effectiveCategoryId,
+                          onTap: () =>
+                              setState(() => _categoryId = category.id),
+                        ),
+                    ],
+                  ),
+              ],
               const SizedBox(height: 22),
               _FieldLabel('Tanggal'),
               const SizedBox(height: 8),

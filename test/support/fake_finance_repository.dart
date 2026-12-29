@@ -6,6 +6,7 @@ import 'package:finance_application/data/finance_repository.dart';
 import 'package:finance_application/domain/finance_calculations.dart';
 import 'package:finance_application/domain/models.dart';
 import 'package:finance_application/domain/transaction_type.dart';
+import 'package:finance_application/domain/wallet.dart';
 
 /// Repository palsu dengan state di memori untuk widget test.
 ///
@@ -90,6 +91,9 @@ class FakeFinanceRepository implements FinanceRepository {
     required int categoryId,
     required DateTime date,
     required String note,
+    Wallet wallet = Wallet.balance,
+    TransactionKind kind = TransactionKind.regular,
+    int adminFee = 0,
   }) async {
     final id = ++_nextTransactionId;
     final normalizedDate = DateTime(date.year, date.month, date.day);
@@ -98,6 +102,9 @@ class FakeFinanceRepository implements FinanceRepository {
       TransactionRecord(
         id: id,
         type: type,
+        wallet: wallet,
+        kind: kind,
+        adminFee: adminFee,
         amount: amount,
         categoryId: categoryId,
         date: normalizedDate,
@@ -119,6 +126,9 @@ class FakeFinanceRepository implements FinanceRepository {
     required int categoryId,
     required DateTime date,
     required String note,
+    Wallet wallet = Wallet.balance,
+    TransactionKind kind = TransactionKind.regular,
+    int adminFee = 0,
   }) async {
     final index = _transactions.indexWhere((item) => item.id == id);
     if (index < 0 ||
@@ -130,6 +140,9 @@ class FakeFinanceRepository implements FinanceRepository {
     _transactions[index] = TransactionRecord(
       id: existing.id,
       type: type,
+      wallet: wallet,
+      kind: kind,
+      adminFee: adminFee,
       amount: amount,
       categoryId: categoryId,
       date: normalizedDate,

@@ -539,6 +539,38 @@ class $TransactionsTable extends Transactions
         type: DriftSqlType.int,
         requiredDuringInsert: true,
       ).withConverter<TransactionType>($TransactionsTable.$convertertype);
+  @override
+  late final GeneratedColumnWithTypeConverter<Wallet, String> wallet =
+      GeneratedColumn<String>(
+        'wallet',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('balance'),
+      ).withConverter<Wallet>($TransactionsTable.$converterwallet);
+  @override
+  late final GeneratedColumnWithTypeConverter<TransactionKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('regular'),
+      ).withConverter<TransactionKind>($TransactionsTable.$converterkind);
+  static const VerificationMeta _adminFeeMeta = const VerificationMeta(
+    'adminFee',
+  );
+  @override
+  late final GeneratedColumn<int> adminFee = GeneratedColumn<int>(
+    'admin_fee',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
   late final GeneratedColumn<int> amount = GeneratedColumn<int>(
@@ -618,6 +650,9 @@ class $TransactionsTable extends Transactions
   List<GeneratedColumn> get $columns => [
     id,
     type,
+    wallet,
+    kind,
+    adminFee,
     amount,
     categoryId,
     date,
@@ -640,6 +675,12 @@ class $TransactionsTable extends Transactions
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('admin_fee')) {
+      context.handle(
+        _adminFeeMeta,
+        adminFee.isAcceptableOrUnknown(data['admin_fee']!, _adminFeeMeta),
+      );
     }
     if (data.containsKey('amount')) {
       context.handle(
@@ -710,6 +751,22 @@ class $TransactionsTable extends Transactions
           data['${effectivePrefix}type'],
         )!,
       ),
+      wallet: $TransactionsTable.$converterwallet.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}wallet'],
+        )!,
+      ),
+      kind: $TransactionsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      adminFee: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}admin_fee'],
+      )!,
       amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}amount'],
@@ -748,12 +805,19 @@ class $TransactionsTable extends Transactions
 
   static JsonTypeConverter2<TransactionType, int, int> $convertertype =
       const EnumIndexConverter<TransactionType>(TransactionType.values);
+  static JsonTypeConverter2<Wallet, String, String> $converterwallet =
+      const EnumNameConverter<Wallet>(Wallet.values);
+  static JsonTypeConverter2<TransactionKind, String, String> $converterkind =
+      const EnumNameConverter<TransactionKind>(TransactionKind.values);
 }
 
 class TransactionRecord extends DataClass
     implements Insertable<TransactionRecord> {
   final int id;
   final TransactionType type;
+  final Wallet wallet;
+  final TransactionKind kind;
+  final int adminFee;
   final int amount;
   final int categoryId;
   final DateTime date;
@@ -767,6 +831,9 @@ class TransactionRecord extends DataClass
   const TransactionRecord({
     required this.id,
     required this.type,
+    required this.wallet,
+    required this.kind,
+    required this.adminFee,
     required this.amount,
     required this.categoryId,
     required this.date,
@@ -784,6 +851,17 @@ class TransactionRecord extends DataClass
         $TransactionsTable.$convertertype.toSql(type),
       );
     }
+    {
+      map['wallet'] = Variable<String>(
+        $TransactionsTable.$converterwallet.toSql(wallet),
+      );
+    }
+    {
+      map['kind'] = Variable<String>(
+        $TransactionsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['admin_fee'] = Variable<int>(adminFee);
     map['amount'] = Variable<int>(amount);
     map['category_id'] = Variable<int>(categoryId);
     map['date'] = Variable<DateTime>(date);
@@ -798,6 +876,9 @@ class TransactionRecord extends DataClass
     return TransactionsCompanion(
       id: Value(id),
       type: Value(type),
+      wallet: Value(wallet),
+      kind: Value(kind),
+      adminFee: Value(adminFee),
       amount: Value(amount),
       categoryId: Value(categoryId),
       date: Value(date),
@@ -818,6 +899,13 @@ class TransactionRecord extends DataClass
       type: $TransactionsTable.$convertertype.fromJson(
         serializer.fromJson<int>(json['type']),
       ),
+      wallet: $TransactionsTable.$converterwallet.fromJson(
+        serializer.fromJson<String>(json['wallet']),
+      ),
+      kind: $TransactionsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      adminFee: serializer.fromJson<int>(json['adminFee']),
       amount: serializer.fromJson<int>(json['amount']),
       categoryId: serializer.fromJson<int>(json['categoryId']),
       date: serializer.fromJson<DateTime>(json['date']),
@@ -835,6 +923,13 @@ class TransactionRecord extends DataClass
       'type': serializer.toJson<int>(
         $TransactionsTable.$convertertype.toJson(type),
       ),
+      'wallet': serializer.toJson<String>(
+        $TransactionsTable.$converterwallet.toJson(wallet),
+      ),
+      'kind': serializer.toJson<String>(
+        $TransactionsTable.$converterkind.toJson(kind),
+      ),
+      'adminFee': serializer.toJson<int>(adminFee),
       'amount': serializer.toJson<int>(amount),
       'categoryId': serializer.toJson<int>(categoryId),
       'date': serializer.toJson<DateTime>(date),
@@ -848,6 +943,9 @@ class TransactionRecord extends DataClass
   TransactionRecord copyWith({
     int? id,
     TransactionType? type,
+    Wallet? wallet,
+    TransactionKind? kind,
+    int? adminFee,
     int? amount,
     int? categoryId,
     DateTime? date,
@@ -858,6 +956,9 @@ class TransactionRecord extends DataClass
   }) => TransactionRecord(
     id: id ?? this.id,
     type: type ?? this.type,
+    wallet: wallet ?? this.wallet,
+    kind: kind ?? this.kind,
+    adminFee: adminFee ?? this.adminFee,
     amount: amount ?? this.amount,
     categoryId: categoryId ?? this.categoryId,
     date: date ?? this.date,
@@ -870,6 +971,9 @@ class TransactionRecord extends DataClass
     return TransactionRecord(
       id: data.id.present ? data.id.value : this.id,
       type: data.type.present ? data.type.value : this.type,
+      wallet: data.wallet.present ? data.wallet.value : this.wallet,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      adminFee: data.adminFee.present ? data.adminFee.value : this.adminFee,
       amount: data.amount.present ? data.amount.value : this.amount,
       categoryId: data.categoryId.present
           ? data.categoryId.value
@@ -887,6 +991,9 @@ class TransactionRecord extends DataClass
     return (StringBuffer('TransactionRecord(')
           ..write('id: $id, ')
           ..write('type: $type, ')
+          ..write('wallet: $wallet, ')
+          ..write('kind: $kind, ')
+          ..write('adminFee: $adminFee, ')
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
@@ -902,6 +1009,9 @@ class TransactionRecord extends DataClass
   int get hashCode => Object.hash(
     id,
     type,
+    wallet,
+    kind,
+    adminFee,
     amount,
     categoryId,
     date,
@@ -916,6 +1026,9 @@ class TransactionRecord extends DataClass
       (other is TransactionRecord &&
           other.id == this.id &&
           other.type == this.type &&
+          other.wallet == this.wallet &&
+          other.kind == this.kind &&
+          other.adminFee == this.adminFee &&
           other.amount == this.amount &&
           other.categoryId == this.categoryId &&
           other.date == this.date &&
@@ -928,6 +1041,9 @@ class TransactionRecord extends DataClass
 class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   final Value<int> id;
   final Value<TransactionType> type;
+  final Value<Wallet> wallet;
+  final Value<TransactionKind> kind;
+  final Value<int> adminFee;
   final Value<int> amount;
   final Value<int> categoryId;
   final Value<DateTime> date;
@@ -938,6 +1054,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.type = const Value.absent(),
+    this.wallet = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.adminFee = const Value.absent(),
     this.amount = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.date = const Value.absent(),
@@ -949,6 +1068,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
     required TransactionType type,
+    this.wallet = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.adminFee = const Value.absent(),
     required int amount,
     required int categoryId,
     required DateTime date,
@@ -964,6 +1086,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   static Insertable<TransactionRecord> custom({
     Expression<int>? id,
     Expression<int>? type,
+    Expression<String>? wallet,
+    Expression<String>? kind,
+    Expression<int>? adminFee,
     Expression<int>? amount,
     Expression<int>? categoryId,
     Expression<DateTime>? date,
@@ -975,6 +1100,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (type != null) 'type': type,
+      if (wallet != null) 'wallet': wallet,
+      if (kind != null) 'kind': kind,
+      if (adminFee != null) 'admin_fee': adminFee,
       if (amount != null) 'amount': amount,
       if (categoryId != null) 'category_id': categoryId,
       if (date != null) 'date': date,
@@ -988,6 +1116,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   TransactionsCompanion copyWith({
     Value<int>? id,
     Value<TransactionType>? type,
+    Value<Wallet>? wallet,
+    Value<TransactionKind>? kind,
+    Value<int>? adminFee,
     Value<int>? amount,
     Value<int>? categoryId,
     Value<DateTime>? date,
@@ -999,6 +1130,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
     return TransactionsCompanion(
       id: id ?? this.id,
       type: type ?? this.type,
+      wallet: wallet ?? this.wallet,
+      kind: kind ?? this.kind,
+      adminFee: adminFee ?? this.adminFee,
       amount: amount ?? this.amount,
       categoryId: categoryId ?? this.categoryId,
       date: date ?? this.date,
@@ -1019,6 +1153,19 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
       map['type'] = Variable<int>(
         $TransactionsTable.$convertertype.toSql(type.value),
       );
+    }
+    if (wallet.present) {
+      map['wallet'] = Variable<String>(
+        $TransactionsTable.$converterwallet.toSql(wallet.value),
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $TransactionsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (adminFee.present) {
+      map['admin_fee'] = Variable<int>(adminFee.value);
     }
     if (amount.present) {
       map['amount'] = Variable<int>(amount.value);
@@ -1049,6 +1196,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
     return (StringBuffer('TransactionsCompanion(')
           ..write('id: $id, ')
           ..write('type: $type, ')
+          ..write('wallet: $wallet, ')
+          ..write('kind: $kind, ')
+          ..write('adminFee: $adminFee, ')
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('date: $date, ')
@@ -1692,6 +1842,9 @@ typedef $$TransactionsTableCreateCompanionBuilder =
     TransactionsCompanion Function({
       Value<int> id,
       required TransactionType type,
+      Value<Wallet> wallet,
+      Value<TransactionKind> kind,
+      Value<int> adminFee,
       required int amount,
       required int categoryId,
       required DateTime date,
@@ -1704,6 +1857,9 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
       Value<int> id,
       Value<TransactionType> type,
+      Value<Wallet> wallet,
+      Value<TransactionKind> kind,
+      Value<int> adminFee,
       Value<int> amount,
       Value<int> categoryId,
       Value<DateTime> date,
@@ -1754,6 +1910,23 @@ class $$TransactionsTableFilterComposer
   get type => $composableBuilder(
     column: $table.type,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Wallet, Wallet, String> get wallet =>
+      $composableBuilder(
+        column: $table.wallet,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<TransactionKind, TransactionKind, String>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get adminFee => $composableBuilder(
+    column: $table.adminFee,
+    builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<int> get amount => $composableBuilder(
@@ -1829,6 +2002,21 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get wallet => $composableBuilder(
+    column: $table.wallet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get adminFee => $composableBuilder(
+    column: $table.adminFee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get amount => $composableBuilder(
     column: $table.amount,
     builder: (column) => ColumnOrderings(column),
@@ -1897,6 +2085,15 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<TransactionType, int> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Wallet, String> get wallet =>
+      $composableBuilder(column: $table.wallet, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TransactionKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get adminFee =>
+      $composableBuilder(column: $table.adminFee, builder: (column) => column);
 
   GeneratedColumn<int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
@@ -1970,6 +2167,9 @@ class $$TransactionsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<TransactionType> type = const Value.absent(),
+                Value<Wallet> wallet = const Value.absent(),
+                Value<TransactionKind> kind = const Value.absent(),
+                Value<int> adminFee = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<int> categoryId = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
@@ -1980,6 +2180,9 @@ class $$TransactionsTableTableManager
               }) => TransactionsCompanion(
                 id: id,
                 type: type,
+                wallet: wallet,
+                kind: kind,
+                adminFee: adminFee,
                 amount: amount,
                 categoryId: categoryId,
                 date: date,
@@ -1992,6 +2195,9 @@ class $$TransactionsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required TransactionType type,
+                Value<Wallet> wallet = const Value.absent(),
+                Value<TransactionKind> kind = const Value.absent(),
+                Value<int> adminFee = const Value.absent(),
                 required int amount,
                 required int categoryId,
                 required DateTime date,
@@ -2002,6 +2208,9 @@ class $$TransactionsTableTableManager
               }) => TransactionsCompanion.insert(
                 id: id,
                 type: type,
+                wallet: wallet,
+                kind: kind,
+                adminFee: adminFee,
                 amount: amount,
                 categoryId: categoryId,
                 date: date,

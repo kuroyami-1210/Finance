@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
+import '../../domain/wallet.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'category_avatar.dart';
@@ -27,9 +28,22 @@ class TransactionTile extends StatelessWidget {
     final categoryName = item.category.name;
     final note = tx.note.trim();
     final hasNote = note.isNotEmpty;
-    final title = hasNote ? note : categoryName;
+    final isTransfer = tx.kind != TransactionKind.regular;
+    final title = isTransfer
+        ? tx.kind.label
+        : hasNote
+        ? note
+        : categoryName;
     final subtitleParts = <String>[
-      if (hasNote) categoryName,
+      if (isTransfer)
+        tx.kind == TransactionKind.cashWithdrawal
+            ? 'Saldo → Cash'
+            : 'Cash → Saldo'
+      else ...[
+        if (hasNote) categoryName,
+        tx.wallet.label,
+      ],
+      if (isTransfer && tx.adminFee > 0) 'Admin ${formatRupiah(tx.adminFee)}',
       if (showDate) formatShortDate(tx.date),
     ];
     final accent = isIncome ? AppColors.income : AppColors.expense;
@@ -83,7 +97,11 @@ class TransactionTile extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '${isIncome ? '+' : '-'}${formatRupiah(tx.amount)}',
+                    '${isTransfer
+                        ? ''
+                        : isIncome
+                        ? '+'
+                        : '-'}${formatRupiah(tx.amount)}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: accent,
                       fontWeight: FontWeight.w800,

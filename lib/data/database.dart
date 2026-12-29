@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../domain/transaction_type.dart';
+import '../domain/wallet.dart';
 import 'default_categories.dart';
 
 part 'database.g.dart';
@@ -26,6 +27,11 @@ class Categories extends Table {
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get type => intEnum<TransactionType>()();
+  TextColumn get wallet =>
+      textEnum<Wallet>().withDefault(const Constant('balance'))();
+  TextColumn get kind =>
+      textEnum<TransactionKind>().withDefault(const Constant('regular'))();
+  IntColumn get adminFee => integer().withDefault(const Constant(0))();
   IntColumn get amount => integer()();
   IntColumn get categoryId => integer().references(Categories, #id)();
   DateTimeColumn get date => dateTime()();
@@ -56,7 +62,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,6 +75,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(appPreferences);
         await into(appPreferences).insert(const AppPreferencesCompanion());
         await customStatement('DROP TABLE IF EXISTS app_settings');
+      }
+      if (from < 3) {
+        await m.addColumn(transactions, transactions.wallet);
+        await m.addColumn(transactions, transactions.kind);
+        await m.addColumn(transactions, transactions.adminFee);
       }
     },
     beforeOpen: (details) async {
