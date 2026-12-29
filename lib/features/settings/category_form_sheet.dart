@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/categories/category_visuals.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/category_avatar.dart';
 import '../../core/widgets/type_toggle.dart';
@@ -92,9 +93,18 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
   }
 
   String? _validateName(String? value) {
+    final strings = AppStrings.of(context);
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Nama kategori wajib diisi.';
-    if (name.length > 40) return 'Nama kategori maksimal 40 karakter.';
+    if (name.isEmpty) {
+      return strings.isEnglish
+          ? 'Category name is required.'
+          : 'Nama kategori wajib diisi.';
+    }
+    if (name.length > 40) {
+      return strings.isEnglish
+          ? 'Category name must be 40 characters or fewer.'
+          : 'Nama kategori maksimal 40 karakter.';
+    }
     final categories =
         ref.read(categoriesProvider).value ?? const <CategoryRecord>[];
     final editingId = widget.initial?.id;
@@ -103,7 +113,9 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
       if (category.type == _type &&
           category.id != editingId &&
           category.name.trim().toLowerCase() == normalized) {
-        return 'Nama kategori sudah digunakan.';
+        return strings.isEnglish
+            ? 'Category name already exists.'
+            : 'Nama kategori sudah digunakan.';
       }
     }
     return null;
@@ -143,7 +155,10 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _errorMessage = 'Gagal menyimpan kategori. Silakan coba lagi.';
+        final strings = AppStrings.of(context);
+        _errorMessage = strings.isEnglish
+            ? 'Failed to save category. Please try again.'
+            : 'Gagal menyimpan kategori. Silakan coba lagi.';
       });
     }
   }
@@ -151,6 +166,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final previewName = _nameController.text.trim();
 
     return SafeArea(
@@ -168,21 +184,25 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _isEditing ? 'Ubah Kategori' : 'Tambah Kategori',
+                        _isEditing ? strings.editCategory : strings.addCategory,
                         style: theme.textTheme.titleLarge,
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _isEditing
-                            ? 'Perbarui nama, ikon, atau warna kategori.'
-                            : 'Buat kategori baru untuk mencatat transaksi.',
+                            ? (strings.isEnglish
+                                  ? 'Update category name, icon, or color.'
+                                  : 'Perbarui nama, ikon, atau warna kategori.')
+                            : (strings.isEnglish
+                                  ? 'Create a category to record transactions.'
+                                  : 'Buat kategori baru untuk mencatat transaksi.'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Tutup',
+                  tooltip: strings.close,
                   onPressed: _saving ? null : () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -220,7 +240,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                               children: [
                                 Text(
                                   previewName.isEmpty
-                                      ? 'Nama Kategori'
+                                      ? strings.categoryName
                                       : previewName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -233,8 +253,8 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                                 const SizedBox(height: 2),
                                 Text(
                                   _type == TransactionType.income
-                                      ? 'Pemasukan'
-                                      : 'Pengeluaran',
+                                      ? strings.incomeType
+                                      : strings.expenseType,
                                   style: theme.textTheme.bodySmall,
                                 ),
                               ],
@@ -244,7 +264,9 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const _SheetLabel('Jenis Kategori'),
+                    _SheetLabel(
+                      strings.isEnglish ? 'Category type' : 'Jenis Kategori',
+                    ),
                     const SizedBox(height: 8),
                     if (_isEditing)
                       Container(
@@ -275,16 +297,18 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                                 children: [
                                   Text(
                                     _type == TransactionType.income
-                                        ? 'Pemasukan'
-                                        : 'Pengeluaran',
+                                        ? strings.incomeType
+                                        : strings.expenseType,
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  const Text(
-                                    'Jenis kategori tidak dapat diubah',
+                                  Text(
+                                    strings.isEnglish
+                                        ? 'Category type cannot be changed'
+                                        : 'Jenis kategori tidak dapat diubah',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       height: 1.3,
@@ -305,7 +329,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                         onChanged: _onTypeChanged,
                       ),
                     const SizedBox(height: 18),
-                    const _SheetLabel('Nama Kategori'),
+                    _SheetLabel(strings.categoryName),
                     const SizedBox(height: 8),
                     TextFormField(
                       key: const ValueKey('category-name-field'),
@@ -320,12 +344,14 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                           if (_errorMessage != null) _errorMessage = null;
                         });
                       },
-                      decoration: const InputDecoration(
-                        hintText: 'Contoh: Makan siang',
+                      decoration: InputDecoration(
+                        hintText: strings.isEnglish
+                            ? 'Example: Lunch'
+                            : 'Contoh: Makan siang',
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const _SheetLabel('Ikon'),
+                    _SheetLabel(strings.isEnglish ? 'Icon' : 'Ikon'),
                     const SizedBox(height: 8),
                     GridView.builder(
                       shrinkWrap: true,
@@ -355,7 +381,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       },
                     ),
                     const SizedBox(height: 18),
-                    const _SheetLabel('Warna'),
+                    _SheetLabel(strings.isEnglish ? 'Color' : 'Warna'),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
@@ -403,7 +429,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline_rounded,
                           size: 18,
                           color: AppColors.expense,
@@ -412,7 +438,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                         Expanded(
                           child: Text(
                             _errorMessage!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                               color: AppColors.expense,
@@ -445,10 +471,10 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                           ),
                     label: Text(
                       _saving
-                          ? 'Menyimpan...'
+                          ? (strings.isEnglish ? 'Saving...' : 'Menyimpan...')
                           : _isEditing
-                          ? 'Simpan Perubahan'
-                          : 'Tambah Kategori',
+                          ? strings.saveChanges
+                          : strings.addCategory,
                     ),
                   ),
                 ),
@@ -537,7 +563,7 @@ class _ColorChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Pilih warna',
+      label: AppStrings.of(context).isEnglish ? 'Choose color' : 'Pilih warna',
       button: true,
       selected: selected,
       child: InkWell(

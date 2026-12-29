@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/categories/category_visuals.dart';
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/type_toggle.dart';
@@ -119,14 +120,16 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   }
 
   String? _validateAmount(String? value) {
+    final strings = AppStrings.of(context);
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Nominal wajib diisi.';
+    if (text.isEmpty) return strings.amountRequired;
     final amount = parseRupiahInput(text);
-    if (amount <= 0) return 'Nominal harus lebih dari 0.';
+    if (amount <= 0) return strings.amountMustBePositive;
     return null;
   }
 
   Future<void> _pickDate() async {
+    final strings = AppStrings.of(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
@@ -134,10 +137,10 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       initialDate: _date.isAfter(today) ? today : _date,
       firstDate: DateTime(1990, 1, 1),
       lastDate: today,
-      locale: const Locale('id', 'ID'),
-      helpText: 'Pilih Tanggal',
-      cancelText: 'Batal',
-      confirmText: 'Pilih',
+      locale: Localizations.localeOf(context),
+      helpText: strings.chooseDate,
+      cancelText: strings.cancel,
+      confirmText: strings.choose,
     );
     if (picked == null || !mounted) return;
     setState(() => _date = DateTime(picked.year, picked.month, picked.day));
@@ -150,6 +153,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
 
   Future<void> _save() async {
     if (_saving) return;
+    final strings = AppStrings.of(context);
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
 
@@ -163,11 +167,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         : transferCategories;
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Belum ada kategori aktif. Tambahkan kategori di Pengaturan terlebih dahulu.',
-          ),
-        ),
+        SnackBar(content: Text(strings.noActiveCategoriesSettings)),
       );
       return;
     }
@@ -227,8 +227,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         SnackBar(
           content: Text(
             wasEditing
-                ? 'Perubahan transaksi disimpan.'
-                : 'Transaksi berhasil disimpan.',
+                ? strings.transactionChangesSaved
+                : strings.transactionSaved,
           ),
         ),
       );
@@ -236,25 +236,22 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       if (!mounted) return;
       setState(() => _saving = false);
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Gagal menyimpan transaksi. Silakan coba lagi.'),
-        ),
+        SnackBar(content: Text(strings.transactionSaveFailed)),
       );
     }
   }
 
   Future<void> _confirmDelete() async {
+    final strings = AppStrings.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus transaksi?'),
-        content: const Text(
-          'Transaksi ini akan dihapus permanen dan saldo utama akan disesuaikan secara otomatis.',
-        ),
+        title: Text(strings.deleteTransactionQuestion),
+        content: Text(strings.deleteTransactionWarning),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(strings.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -262,7 +259,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Hapus'),
+            child: Text(strings.delete),
           ),
         ],
       ),
@@ -278,19 +275,20 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       if (!mounted) return;
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text('Transaksi dihapus.')),
+        SnackBar(content: Text(strings.transactionDeleted)),
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus transaksi.')),
+        SnackBar(content: Text(strings.transactionDeleteFailed)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final categories =
         ref.watch(categoriesProvider).value ?? const <CategoryRecord>[];
     final available = _availableCategories(categories);
@@ -308,14 +306,16 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Transaksi' : 'Catat Transaksi'),
+        title: Text(
+          _isEditing ? strings.editTransaction : strings.addTransaction,
+        ),
         actions: [
           if (_isEditing && _canModify)
             IconButton(
               key: const ValueKey('delete-transaction'),
-              tooltip: 'Hapus transaksi',
+              tooltip: strings.deleteTransaction,
               onPressed: _saving ? null : _confirmDelete,
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline_rounded,
                 color: AppColors.expense,
               ),
@@ -339,12 +339,10 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                     color: AppColors.accentSoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Text(
-                    'Transaksi ini sudah lebih dari 10 menit sehingga tidak dapat diubah atau dihapus.',
-                  ),
+                  child: Text(strings.lockedMessage),
                 ),
               ],
-              _FieldLabel('Jenis Transaksi'),
+              _FieldLabel(strings.transactionType),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -355,7 +353,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                       key: ValueKey('transaction-kind-${option.name}'),
                       label: Text(
                         option == TransactionKind.regular
-                            ? 'Biasa'
+                            ? strings.transactionKindRegular
                             : option.label,
                       ),
                       selected: _kind == option,
@@ -368,20 +366,22 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 TypeToggle(value: _type, onChanged: _onTypeChanged),
                 const SizedBox(height: 14),
                 _FieldLabel(
-                  _type == TransactionType.income ? 'Masuk ke' : 'Bayar dari',
+                  _type == TransactionType.income
+                      ? strings.incomeTo
+                      : strings.expenseFrom,
                 ),
                 const SizedBox(height: 8),
                 SegmentedButton<Wallet>(
                   key: const ValueKey('transaction-wallet'),
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: Wallet.cash,
-                      label: Text('Cash'),
+                      label: Text(strings.walletCash),
                       icon: Icon(Icons.payments_outlined),
                     ),
                     ButtonSegment(
                       value: Wallet.balance,
-                      label: Text('Saldo'),
+                      label: Text(strings.walletBalance),
                       icon: Icon(Icons.account_balance_wallet_outlined),
                     ),
                   ],
@@ -393,15 +393,15 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 const SizedBox(height: 14),
                 Text(
                   _kind == TransactionKind.cashWithdrawal
-                      ? 'Saldo → Cash'
-                      : 'Cash → Saldo',
+                      ? strings.transferDirectionCashWithdrawal
+                      : strings.transferDirectionTopUp,
                   key: const ValueKey('transfer-direction'),
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(color: AppColors.primary),
                 ),
               ],
               const SizedBox(height: 22),
-              _FieldLabel('Nominal'),
+              _FieldLabel(strings.amount),
               const SizedBox(height: 8),
               TextFormField(
                 key: const ValueKey('amount-field'),
@@ -433,7 +433,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               ),
               const SizedBox(height: 22),
               if (_kind != TransactionKind.regular) ...[
-                _FieldLabel('Biaya Admin'),
+                _FieldLabel(strings.adminFee),
                 const SizedBox(height: 8),
                 TextFormField(
                   key: const ValueKey('admin-fee-field'),
@@ -447,11 +447,13 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 ),
                 const SizedBox(height: 22),
               ] else ...[
-                _FieldLabel('Kategori'),
+                _FieldLabel(strings.category),
                 const SizedBox(height: 8),
                 if (available.isEmpty)
                   _NoCategoryNotice(
-                    typeLabel: isExpense ? 'pengeluaran' : 'pemasukan',
+                    typeLabel: isExpense
+                        ? strings.categoryTypeExpense
+                        : strings.categoryTypeIncome,
                     onOpenSettings: _openSettings,
                   )
                 else
@@ -471,23 +473,25 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                   ),
               ],
               const SizedBox(height: 22),
-              _FieldLabel('Tanggal'),
+              _FieldLabel(strings.date),
               const SizedBox(height: 8),
               _DateField(date: _date, onTap: _pickDate),
               const SizedBox(height: 22),
-              _FieldLabel('Catatan (opsional)'),
+              _FieldLabel(strings.noteOptional),
               const SizedBox(height: 8),
               TextFormField(
                 key: const ValueKey('note-field'),
                 controller: _noteController,
                 textCapitalization: TextCapitalization.sentences,
                 minLines: 1,
-                maxLines: 3,
+                maxLines: 1,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
                 inputFormatters: [LengthLimitingTextInputFormatter(120)],
                 decoration: InputDecoration(
                   hintText: isExpense
-                      ? 'Contoh: Makan siang'
-                      : 'Contoh: Gaji bulanan',
+                      ? strings.exampleLunch
+                      : strings.exampleSalary,
                   prefixIcon: const Icon(
                     Icons.edit_note_rounded,
                     color: AppColors.textSecondary,
@@ -522,10 +526,10 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
                 : const Icon(Icons.check_circle_outline_rounded),
             label: Text(
               _saving
-                  ? 'Menyimpan...'
+                  ? strings.saving
                   : _isEditing
-                  ? 'Simpan Perubahan'
-                  : 'Simpan Transaksi',
+                  ? strings.saveChanges
+                  : strings.saveTransaction,
             ),
           ),
         ),
@@ -588,7 +592,11 @@ class _CategoryChoice extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                category.name,
+                categoryDisplayName(
+                  category.name,
+                  category.iconKey,
+                  AppStrings.of(context),
+                ),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
@@ -648,7 +656,8 @@ class _NoCategoryNotice extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Belum ada kategori aktif untuk $typeLabel. Tambahkan atau pulihkan kategori terlebih dahulu.',
+                  AppStrings.of(context).noActiveCategoryForType
+                      .replaceFirst('{type}', typeLabel),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.textPrimary,
                   ),
@@ -660,7 +669,7 @@ class _NoCategoryNotice extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: onOpenSettings,
-              child: const Text('Buka Pengaturan'),
+              child: Text(AppStrings.of(context).openSettings),
             ),
           ),
         ],
@@ -681,7 +690,7 @@ class _DateField extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

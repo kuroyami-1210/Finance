@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_strings.dart';
 import '../../domain/transaction_type.dart';
 import '../theme/app_theme.dart';
 
@@ -21,6 +22,7 @@ class TypeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -32,7 +34,7 @@ class TypeToggle extends StatelessWidget {
           Expanded(
             child: _TypeButton(
               key: ValueKey('${keyPrefix}type-expense'),
-              label: 'Pengeluaran',
+              label: strings.expenseType,
               icon: Icons.north_east_rounded,
               color: AppColors.expense,
               selected: value == TransactionType.expense,
@@ -43,7 +45,7 @@ class TypeToggle extends StatelessWidget {
           Expanded(
             child: _TypeButton(
               key: ValueKey('${keyPrefix}type-income'),
-              label: 'Pemasukan',
+              label: strings.incomeType,
               icon: Icons.south_west_rounded,
               color: AppColors.income,
               selected: value == TransactionType.income,

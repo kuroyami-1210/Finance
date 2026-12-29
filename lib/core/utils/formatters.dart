@@ -3,46 +3,6 @@ import 'package:intl/intl.dart';
 
 final NumberFormat _decimal = NumberFormat.decimalPattern('id_ID');
 
-const _monthNames = <String>[
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
-
-const _shortMonthNames = <String>[
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
-const _dayNames = <String>[
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
-
 String _twoDigits(int value) => value.toString().padLeft(2, '0');
 
 String _formatFixedTrimmed(double value, int maxDecimals) {
@@ -112,25 +72,104 @@ int parseRupiahInput(String text) {
   return int.tryParse(digits) ?? 0;
 }
 
+String get _dateLocale => Intl.defaultLocale ?? 'id';
+bool get _isEnglishDateLocale => _dateLocale.startsWith('en');
+
+const _monthNamesId = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+const _monthNamesEn = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const _shortMonthNamesId = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+const _shortMonthNamesEn = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+const _dayNamesId = [
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+  'Minggu',
+];
+const _dayNamesEn = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
 /// Nama bulan dan tahun, contoh: `Desember 2026`.
 String formatMonthYear(DateTime month) =>
-    '${_monthNames[month.month - 1]} ${month.year}';
+    '${(_isEnglishDateLocale ? _monthNamesEn : _monthNamesId)[month.month - 1]} ${month.year}';
 
 /// Nama bulan singkat, contoh: `Des`.
-String formatShortMonthName(DateTime month) =>
-    _shortMonthNames[month.month - 1];
+String formatShortMonthName(DateTime month) => (_isEnglishDateLocale
+    ? _shortMonthNamesEn
+    : _shortMonthNamesId)[month.month - 1];
 
 /// Nama hari dan tanggal lengkap, contoh: `Senin, 28 Desember 2026`.
 String formatFullDate(DateTime date) =>
-    '${_dayNames[date.weekday - 1]}, ${date.day} ${_monthNames[date.month - 1]} ${date.year}';
+    '${(_isEnglishDateLocale ? _dayNamesEn : _dayNamesId)[date.weekday - 1]}, ${date.day} ${(_isEnglishDateLocale ? _monthNamesEn : _monthNamesId)[date.month - 1]} ${date.year}';
 
 /// Tanggal singkat, contoh: `28 Des 2026`.
 String formatShortDate(DateTime date) =>
-    '${date.day} ${_shortMonthNames[date.month - 1]} ${date.year}';
+    '${date.day} ${(_isEnglishDateLocale ? _shortMonthNamesEn : _shortMonthNamesId)[date.month - 1]} ${date.year}';
 
 /// Tanggal singkat tanpa tahun, contoh: `28 Des`.
 String formatDayMonth(DateTime date) =>
-    '${date.day} ${_shortMonthNames[date.month - 1]}';
+    '${date.day} ${(_isEnglishDateLocale ? _shortMonthNamesEn : _shortMonthNamesId)[date.month - 1]}';
 
 /// Judul kelompok tanggal pada riwayat transaksi.
 String formatDateGroupTitle(String dayKey, {DateTime? today}) {
@@ -140,8 +179,12 @@ String formatDateGroupTitle(String dayKey, {DateTime? today}) {
   final yesterday = now.subtract(const Duration(days: 1));
   final yesterdayKey =
       '${yesterday.year}-${_twoDigits(yesterday.month)}-${_twoDigits(yesterday.day)}';
-  if (dayKey == todayKey) return 'Hari ini';
-  if (dayKey == yesterdayKey) return 'Kemarin';
+  if (dayKey == todayKey) {
+    return _dateLocale.startsWith('en') ? 'Today' : 'Hari ini';
+  }
+  if (dayKey == yesterdayKey) {
+    return _dateLocale.startsWith('en') ? 'Yesterday' : 'Kemarin';
+  }
   final parsed = DateTime.tryParse(dayKey);
   if (parsed == null) return dayKey;
   return formatFullDate(parsed);

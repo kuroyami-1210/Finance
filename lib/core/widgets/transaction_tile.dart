@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
 import '../../domain/wallet.dart';
+import '../categories/category_visuals.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'category_avatar.dart';
@@ -25,7 +27,11 @@ class TransactionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final tx = item.transaction;
     final isIncome = tx.type == TransactionType.income;
-    final categoryName = item.category.name;
+    final categoryName = categoryDisplayName(
+      item.category.name,
+      item.category.iconKey,
+      AppStrings.of(context),
+    );
     final note = tx.note.trim();
     final hasNote = note.isNotEmpty;
     final isTransfer = tx.kind != TransactionKind.regular;

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/categories/category_visuals.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -49,7 +50,11 @@ class TransactionDetailPage extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          item.category.name,
+                          categoryDisplayName(
+                            item.category.name,
+                            item.category.iconKey,
+                            strings,
+                          ),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -72,16 +77,18 @@ class TransactionDetailPage extends StatelessWidget {
                     value: formatFullDate(tx.date),
                   ),
                   _DetailLine(
-                    label: 'Dompet',
+                    label: strings.wallet,
                     value: tx.kind == TransactionKind.regular
-                        ? tx.wallet.label
+                        ? tx.wallet == Wallet.cash
+                              ? strings.walletCash
+                              : strings.walletBalance
                         : tx.kind == TransactionKind.cashWithdrawal
-                        ? 'Saldo → Cash'
-                        : 'Cash → Saldo',
+                        ? strings.transferDirectionCashWithdrawal
+                        : strings.transferDirectionTopUp,
                   ),
                   if (tx.adminFee > 0)
                     _DetailLine(
-                      label: 'Biaya Admin',
+                      label: strings.adminFee,
                       value: formatRupiah(tx.adminFee),
                     ),
                   _DetailLine(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/categories/category_visuals.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import 'theme_color_dialog.dart';
@@ -56,7 +57,14 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
           .read(financeRepositoryProvider)
           .updatePreferences(languageCode: languageCode, themeSeed: themeSeed);
     } catch (_) {
-      if (mounted) _showMessage('Gagal menyimpan preferensi.');
+      if (mounted) {
+        final strings = AppStrings.of(context);
+        _showMessage(
+          strings.isEnglish
+              ? 'Failed to save preferences.'
+              : 'Gagal menyimpan preferensi.',
+        );
+      }
     }
   }
 
@@ -77,8 +85,10 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
     if (saved != true || !mounted) return;
     _showMessage(
       category == null
-          ? 'Kategori berhasil ditambahkan.'
-          : 'Perubahan kategori disimpan.',
+          ? (AppStrings.of(context).isEnglish
+                ? 'Category added.'
+                : 'Kategori berhasil ditambahkan.')
+          : AppStrings.of(context).saveChanges,
     );
   }
 
@@ -86,15 +96,20 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Arsipkan kategori?'),
+        title: Text(
+          AppStrings.of(context).isEnglish
+              ? 'Archive category?'
+              : 'Arsipkan kategori?',
+        ),
         content: Text(
-          'Kategori "${category.name}" tidak akan muncul saat mencatat transaksi baru. '
-          'Transaksi lama dan rekap tetap aman, dan kamu bisa memulihkannya kapan saja.',
+          AppStrings.of(context).isEnglish
+              ? '"${category.name}" will be hidden when recording new transactions. Existing transactions and reports stay safe, and you can restore it anytime.'
+              : 'Kategori "${category.name}" tidak akan muncul saat mencatat transaksi baru. Transaksi lama dan rekap tetap aman, dan kamu bisa memulihkannya kapan saja.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: Text(AppStrings.of(context).cancel),
           ),
           FilledButton(
             key: const ValueKey('confirm-archive-category'),
@@ -103,7 +118,7 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Arsipkan'),
+            child: Text(AppStrings.of(context).archiveCategory),
           ),
         ],
       ),
@@ -115,10 +130,18 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
           .read(financeRepositoryProvider)
           .setCategoryArchived(category.id, true);
       if (!mounted) return;
-      _showMessage('Kategori "${category.name}" diarsipkan.');
+      _showMessage(
+        AppStrings.of(context).isEnglish
+            ? '"${category.name}" archived.'
+            : 'Kategori "${category.name}" diarsipkan.',
+      );
     } catch (_) {
       if (!mounted) return;
-      _showMessage('Gagal mengarsipkan kategori. Silakan coba lagi.');
+      _showMessage(
+        AppStrings.of(context).isEnglish
+            ? 'Failed to archive category. Please try again.'
+            : 'Gagal mengarsipkan kategori. Silakan coba lagi.',
+      );
     }
   }
 
@@ -128,10 +151,18 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
           .read(financeRepositoryProvider)
           .setCategoryArchived(category.id, false);
       if (!mounted) return;
-      _showMessage('Kategori "${category.name}" dipulihkan.');
+      _showMessage(
+        AppStrings.of(context).isEnglish
+            ? '"${category.name}" restored.'
+            : 'Kategori "${category.name}" dipulihkan.',
+      );
     } catch (_) {
       if (!mounted) return;
-      _showMessage('Gagal memulihkan kategori. Silakan coba lagi.');
+      _showMessage(
+        AppStrings.of(context).isEnglish
+            ? 'Failed to restore category. Please try again.'
+            : 'Gagal memulihkan kategori. Silakan coba lagi.',
+      );
     }
   }
 
@@ -261,7 +292,7 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
                 ),
               ),
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Tambah'),
+              label: Text(strings.add),
             ),
           ],
         ),
@@ -276,8 +307,9 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
         ),
         const SizedBox(height: 8),
         Text(
-          '$activeCount aktif'
-          '${archivedCount > 0 ? ' · $archivedCount diarsipkan' : ''}',
+          strings.isEnglish
+              ? '$activeCount active${archivedCount > 0 ? ' · $archivedCount archived' : ''}'
+              : '$activeCount aktif${archivedCount > 0 ? ' · $archivedCount diarsipkan' : ''}',
           key: const ValueKey('category-count-summary'),
           style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
         ),
@@ -288,10 +320,13 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: EmptyState(
               icon: Icons.category_outlined,
-              title: 'Belum ada kategori',
-              message:
-                  'Tambahkan kategori agar kamu bisa mulai mencatat transaksi.',
-              actionLabel: 'Tambah Kategori',
+              title: strings.isEnglish
+                  ? 'No categories yet'
+                  : 'Belum ada kategori',
+              message: strings.isEnglish
+                  ? 'Add a category to start recording transactions.'
+                  : 'Tambahkan kategori agar kamu bisa mulai mencatat transaksi.',
+              actionLabel: strings.addCategory,
               actionIcon: Icons.add_rounded,
               onAction: () => _openCategoryForm(),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
@@ -334,7 +369,9 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Semua data keuanganmu tersimpan secara lokal di perangkat ini dan tetap bisa diakses tanpa internet.',
+                  strings.isEnglish
+                      ? 'Your financial data is stored locally on this device and remains available offline.'
+                      : 'Semua data keuanganmu tersimpan secara lokal di perangkat ini dan tetap bisa diakses tanpa internet.',
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
@@ -366,6 +403,7 @@ class _CategoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final archived = category.isArchived;
     final titleColor = archived
         ? AppColors.textSecondary
@@ -404,7 +442,11 @@ class _CategoryRow extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  category.name,
+                                  categoryDisplayName(
+                                    category.name,
+                                    category.iconKey,
+                                    AppStrings.of(context),
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -425,8 +467,8 @@ class _CategoryRow extends StatelessWidget {
                                     color: AppColors.accentSoft,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
-                                    'Diarsipkan',
+                                  child: Text(
+                                    strings.archivedLabel,
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
@@ -440,8 +482,8 @@ class _CategoryRow extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             archived
-                                ? 'Tidak tampil di pilihan transaksi baru'
-                                : 'Aktif',
+                                ? strings.thisCategoryArchived
+                                : strings.activeLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -460,7 +502,7 @@ class _CategoryRow extends StatelessWidget {
         ),
         IconButton(
           key: ValueKey('category-edit-${category.id}'),
-          tooltip: 'Ubah kategori',
+          tooltip: strings.editCategory,
           onPressed: onEdit,
           icon: const Icon(Icons.edit_rounded, size: 19),
           color: AppColors.textSecondary,
@@ -473,7 +515,7 @@ class _CategoryRow extends StatelessWidget {
                 ? 'category-restore-${category.id}'
                 : 'category-archive-${category.id}',
           ),
-          tooltip: archived ? 'Pulihkan kategori' : 'Arsipkan kategori',
+          tooltip: archived ? strings.restoreCategory : strings.archiveCategory,
           onPressed: archived ? onRestore : onArchive,
           icon: Icon(
             archived ? Icons.unarchive_outlined : Icons.archive_outlined,

@@ -55,6 +55,7 @@ Future<void> _scrollTo(
     matching: find.byType(Scrollable),
   );
   await tester.scrollUntilVisible(target, delta, scrollable: scrollable);
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
   await tester.pumpAndSettle();
 }
 

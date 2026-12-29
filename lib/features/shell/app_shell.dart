@@ -39,11 +39,11 @@ class AppShell extends ConsumerWidget {
                 );
               },
               icon: const Icon(Icons.add_rounded),
-              label: Text(strings.isEnglish ? 'Add' : 'Catat'),
+              label: Text(strings.isEnglish ? strings.add : 'Catat'),
             )
           : null,
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),

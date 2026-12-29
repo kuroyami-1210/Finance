@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/shell/app_shell.dart';
@@ -12,9 +13,10 @@ class FinanceApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final preferences = ref.watch(preferencesProvider).value;
     final locale = Locale(preferences?.languageCode ?? 'id');
+    Intl.defaultLocale = locale.languageCode;
     final seed = preferences?.themeSeed ?? 0xFF0E6F5C;
     return MaterialApp(
-      title: 'Keuangan Saya',
+      title: 'MyDuit',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(seedColor: seed),
       locale: locale,

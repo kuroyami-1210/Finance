@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_card.dart';
@@ -19,11 +20,6 @@ const _axisLabelStyle = TextStyle(
 );
 
 const _hiddenAxisTitles = AxisTitles(sideTitles: SideTitles(showTitles: false));
-
-const _cashflowLegend = [
-  _LegendEntry('Pemasukan', AppColors.income),
-  _LegendEntry('Pengeluaran', AppColors.expense),
-];
 
 /// Tab "Grafik" pada halaman Rekap.
 class ChartsRecapTab extends StatefulWidget {
@@ -53,6 +49,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final trendPoints = buildMonthlyTrend(
       widget.data.transactions,
       widget.month,
@@ -72,20 +69,33 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
         ? _touchedSection
         : -1;
 
-    return ListView(
+    return CustomScrollView(
       key: const ValueKey('recap-charts-list'),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-      children: [
-        _buildTrendCard(theme, trendPoints),
-        const SizedBox(height: 16),
-        _buildCompositionCard(theme, breakdown, touchedIndex),
-        const SizedBox(height: 16),
-        _buildDailyCard(theme, dailyPoints),
+      slivers: [
+        SliverOverlapInjector(
+          handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              _buildTrendCard(theme, trendPoints, strings),
+              const SizedBox(height: 16),
+              _buildCompositionCard(theme, breakdown, touchedIndex, strings),
+              const SizedBox(height: 16),
+              _buildDailyCard(theme, dailyPoints, strings),
+            ]),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildTrendCard(ThemeData theme, List<MonthlyTrendPoint> points) {
+  Widget _buildTrendCard(
+    ThemeData theme,
+    List<MonthlyTrendPoint> points,
+    AppStrings strings,
+  ) {
     final hasData = points.any(
       (point) => point.income > 0 || point.expense > 0,
     );
@@ -123,11 +133,16 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Tren Bulanan', style: theme.textTheme.titleMedium),
+                    Text(
+                      strings.monthTrend,
+                      style: theme.textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 3),
                     Text(
-                      'Pemasukan vs pengeluaran · $_trendMonths bulan hingga '
-                      '${formatMonthYear(widget.month)}',
+                      strings.trendSubtitle(
+                        _trendMonths,
+                        formatMonthYear(widget.month),
+                      ),
                       key: const ValueKey('trend-subtitle'),
                       style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                     ),
@@ -145,10 +160,10 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
             ],
           ),
           const SizedBox(height: 12),
-          const _ChartLegend(
+          _ChartLegend(
             entries: [
-              _LegendEntry('Pemasukan', AppColors.income),
-              _LegendEntry('Pengeluaran', AppColors.expense),
+              _LegendEntry(strings.income, AppColors.income),
+              _LegendEntry(strings.expense, AppColors.expense),
             ],
           ),
           const SizedBox(height: 8),
@@ -157,9 +172,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: EmptyState(
                 icon: Icons.bar_chart_rounded,
-                title: 'Belum ada data tren',
-                message:
-                    'Transaksi dalam $_trendMonths bulan terakhir akan tampil sebagai grafik di sini.',
+                title: strings.noTrendData,
+                message: strings.trendEmptyMessage(_trendMonths),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 16,
@@ -174,6 +188,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                 child: BarChart(
                   _trendChartData(
                     points: points,
+                    strings: strings,
                     maxY: maxY,
                     step: step,
                     rodWidth: rodWidth,
@@ -191,6 +206,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
 
   BarChartData _trendChartData({
     required List<MonthlyTrendPoint> points,
+    required AppStrings strings,
     required double maxY,
     required double step,
     required double rodWidth,
@@ -286,8 +302,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
               ),
               textAlign: TextAlign.left,
               children: [
-                const TextSpan(
-                  text: 'Pemasukan  ',
+                TextSpan(
+                  text: '${strings.income}  ',
                   style: TextStyle(
                     color: Color(0xFF8DE3C2),
                     fontSize: 12,
@@ -302,8 +318,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const TextSpan(
-                  text: '\nPengeluaran  ',
+                TextSpan(
+                  text: '\n${strings.expense}  ',
                   style: TextStyle(
                     color: Color(0xFFFFA9A3),
                     fontSize: 12,
@@ -330,6 +346,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
     ThemeData theme,
     List<CategoryTotal> breakdown,
     int touchedIndex,
+    AppStrings strings,
   ) {
     final isExpense = _compositionType == TransactionType.expense;
     final total = breakdown.fold<int>(0, (sum, entry) => sum + entry.amount);
@@ -341,11 +358,13 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Komposisi Kategori', style: theme.textTheme.titleMedium),
+          Text(strings.categoryComposition, style: theme.textTheme.titleMedium),
           const SizedBox(height: 3),
           Text(
-            '${isExpense ? 'Pengeluaran' : 'Pemasukan'} per kategori · '
-            '${formatMonthYear(widget.month)}',
+            strings.categoryChartSubtitle(
+              isExpense,
+              formatMonthYear(widget.month),
+            ),
             style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 12),
@@ -366,9 +385,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: EmptyState(
                 icon: Icons.donut_large_rounded,
-                title: 'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
-                message:
-                    'Komposisi kategori ${isExpense ? 'pengeluaran' : 'pemasukan'} bulan ini akan muncul di sini.',
+                title: isExpense ? strings.noExpenseData : strings.noIncomeData,
+                message: strings.categoryChartEmptyMessage(isExpense),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 16,
@@ -405,7 +423,11 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
     );
   }
 
-  Widget _buildDailyCard(ThemeData theme, List<DailyCashflowPoint> points) {
+  Widget _buildDailyCard(
+    ThemeData theme,
+    List<DailyCashflowPoint> points,
+    AppStrings strings,
+  ) {
     final hasData = points.any((point) => point.hasActivity);
     final maxValue = points.fold<int>(
       0,
@@ -423,23 +445,27 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Arus Kas Harian', style: theme.textTheme.titleMedium),
+          Text(strings.dailyCashFlow, style: theme.textTheme.titleMedium),
           const SizedBox(height: 3),
           Text(
-            'Pemasukan vs pengeluaran per hari · '
-            '${formatMonthYear(widget.month)}',
+            '${strings.dailyCashFlowSubtitle} · ${formatMonthYear(widget.month)}',
             style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 12),
-          const _ChartLegend(entries: _cashflowLegend),
+          _ChartLegend(
+            entries: [
+              _LegendEntry(strings.income, AppColors.income),
+              _LegendEntry(strings.expense, AppColors.expense),
+            ],
+          ),
           const SizedBox(height: 8),
           if (!hasData)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: EmptyState(
                 icon: Icons.show_chart_rounded,
-                title: 'Belum ada arus kas',
-                message: 'Transaksi harian di bulan ini akan tampil sebagai grafik arus kas.',
+                title: strings.noCashFlow,
+                message: strings.dailyCashFlowEmptyMessage,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 16,
@@ -564,8 +590,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                                 children: [
                                   TextSpan(
                                     text: isIncome
-                                        ? 'Pemasukan  '
-                                        : 'Pengeluaran  ',
+                                        ? '${strings.income}  '
+                                        : '${strings.expense}  ',
                                     style: TextStyle(
                                       color: isIncome
                                           ? const Color(0xFF8DE3C2)
@@ -723,6 +749,7 @@ class _DonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final safeIndex = touchedIndex >= 0 && touchedIndex < entries.length
         ? touchedIndex
         : -1;
@@ -769,7 +796,9 @@ class _DonutChart extends StatelessWidget {
                 children: [
                   Text(
                     active == null
-                        ? (isExpense ? 'Total Pengeluaran' : 'Total Pemasukan')
+                        ? (isExpense
+                              ? strings.totalExpense
+                              : strings.totalIncome)
                         : active.category.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_card.dart';
@@ -38,6 +39,7 @@ class _HomeContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final now = DateTime.now();
     final currentMonth = monthStart(now);
     final balances = calculateWalletBalances(data.transactions);
@@ -61,7 +63,7 @@ class _HomeContent extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Keuangan Saya', style: theme.textTheme.headlineSmall),
+                  Text('MyDuit', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 4),
                   Text(formatFullDate(now), style: theme.textTheme.bodySmall),
                 ],
@@ -86,26 +88,10 @@ class _HomeContent extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: _WalletBalanceCard(
-                label: 'Cash',
-                amount: balances.cash,
-                keyName: 'home-cash-balance',
-                icon: Icons.payments_rounded,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _WalletBalanceCard(
-                label: 'Saldo',
-                amount: balances.balance,
-                keyName: 'home-saldo-balance',
-                icon: Icons.account_balance_wallet_rounded,
-              ),
-            ),
-          ],
+        _WalletBalancesCard(
+          cash: balances.cash,
+          balance: balances.balance,
+          strings: strings,
         ),
         const SizedBox(height: 14),
         IntrinsicHeight(
@@ -114,7 +100,7 @@ class _HomeContent extends ConsumerWidget {
             children: [
               Expanded(
                 child: _MonthStatCard(
-                  label: 'Pemasukan',
+                  label: strings.income,
                   amount: totals.income,
                   color: AppColors.income,
                   background: AppColors.incomeSoft,
@@ -124,7 +110,7 @@ class _HomeContent extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _MonthStatCard(
-                  label: 'Pengeluaran',
+                  label: strings.expense,
                   amount: totals.expense,
                   color: AppColors.expense,
                   background: AppColors.expenseSoft,
@@ -139,7 +125,7 @@ class _HomeContent extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Transaksi Terbaru',
+                strings.recentTransactions,
                 style: theme.textTheme.titleMedium,
               ),
             ),
@@ -151,10 +137,10 @@ class _HomeContent extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Lihat semua'),
+                  Text(strings.seeAll),
                   SizedBox(width: 2),
                   Icon(Icons.arrow_forward_rounded, size: 16),
                 ],
@@ -164,13 +150,13 @@ class _HomeContent extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         if (recent.isEmpty)
-          const AppCard(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             shadow: false,
             child: EmptyState(
               icon: Icons.receipt_long_outlined,
-              title: 'Belum ada transaksi',
-              message: 'Tekan tombol Catat untuk menambahkan pemasukan atau pengeluaran pertamamu.',
+              title: strings.noTransactions,
+              message: strings.transactionPrompt,
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 24),
             ),
           )
@@ -223,7 +209,7 @@ class _HomeContent extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Rekap Bulan Ini',
+                          strings.thisMonthRecap,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontSize: 15.5,
                           ),
@@ -248,7 +234,7 @@ class _HomeContent extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _MiniRecapStat(
-                      label: 'Pemasukan',
+                      label: strings.income,
                       amount: totals.income,
                       color: AppColors.income,
                     ),
@@ -256,7 +242,7 @@ class _HomeContent extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _MiniRecapStat(
-                      label: 'Pengeluaran',
+                      label: strings.expense,
                       amount: totals.expense,
                       color: AppColors.expense,
                     ),
@@ -264,7 +250,7 @@ class _HomeContent extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _MiniRecapStat(
-                      label: 'Selisih',
+                      label: strings.difference,
                       amount: totals.net,
                       color: totals.net >= 0
                           ? AppColors.primaryDark
@@ -292,44 +278,100 @@ class _HomeContent extends ConsumerWidget {
   }
 }
 
-class _WalletBalanceCard extends StatelessWidget {
-  const _WalletBalanceCard({
+class _WalletBalancesCard extends StatelessWidget {
+  const _WalletBalancesCard({
+    required this.cash,
+    required this.balance,
+    required this.strings,
+  });
+
+  final int cash;
+  final int balance;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryDark = HSLColor.fromColor(AppColors.primary)
+        .withLightness(0.28)
+        .toColor();
+    return AppCard(
+      padding: const EdgeInsets.all(22),
+      bordered: false,
+      gradient: LinearGradient(
+        colors: [primaryDark, AppColors.primary],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 176),
+        child: Row(
+          children: [
+            Expanded(
+              child: _BalanceSection(
+                label: strings.walletCash,
+                amount: cash,
+                keyName: 'home-cash-balance',
+                icon: Icons.payments_rounded,
+                strings: strings,
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 104,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              color: Colors.white.withValues(alpha: 0.35),
+            ),
+            Expanded(
+              child: _BalanceSection(
+                label: strings.walletBalance,
+                amount: balance,
+                keyName: 'home-saldo-balance',
+                icon: Icons.account_balance_wallet_rounded,
+                strings: strings,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BalanceSection extends StatelessWidget {
+  const _BalanceSection({
     required this.label,
     required this.amount,
     required this.keyName,
     required this.icon,
+    required this.strings,
   });
 
   final String label;
   final int amount;
   final String keyName;
   final IconData icon;
+  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      bordered: false,
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0A594A), Color(0xFF12876E)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: Colors.white),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.88),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 27, color: Colors.white),
+        const SizedBox(height: 12),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.9),
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 6),
-          FittedBox(
+        ),
+        const SizedBox(height: 7),
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
@@ -337,13 +379,13 @@ class _WalletBalanceCard extends StatelessWidget {
               key: ValueKey(keyName),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 21,
+                fontSize: 25,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -417,7 +459,7 @@ class _MonthStatCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'bulan ini',
+            AppStrings.of(context).thisMonth,
             style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
           ),
         ],

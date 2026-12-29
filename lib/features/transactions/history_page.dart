@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_card.dart';
@@ -41,6 +42,7 @@ class _HistoryContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final filter = ref.watch(historyFilterProvider);
     final filtered = filterTransactions(
       data.transactions,
@@ -52,13 +54,18 @@ class _HistoryContent extends ConsumerWidget {
     final selectedCategory = data.categoryById(filter.categoryId);
 
     final summary = filter.isActive
-        ? 'Menampilkan ${filtered.length} dari ${data.transactions.length} transaksi'
-        : '${data.transactions.length} transaksi tercatat';
+        ? strings.historySummaryFiltered
+              .replaceFirst('{shown}', '${filtered.length}')
+              .replaceFirst('{total}', '${data.transactions.length}')
+        : strings.historySummaryTotal.replaceFirst(
+            '{total}',
+            '${data.transactions.length}',
+          );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
       children: [
-        Text('Riwayat Transaksi', style: theme.textTheme.headlineSmall),
+        Text(strings.transactionHistory, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text(summary, style: theme.textTheme.bodySmall),
         const SizedBox(height: 16),
@@ -71,7 +78,7 @@ class _HistoryContent extends ConsumerWidget {
                 key: const ValueKey('filter-month'),
                 icon: Icons.calendar_month_rounded,
                 label: filter.month == null
-                    ? 'Semua bulan'
+                    ? strings.allMonths
                     : formatMonthYear(filter.month!),
                 active: filter.month != null,
                 onTap: () => _pickMonth(context, ref, filter.month),
@@ -81,9 +88,9 @@ class _HistoryContent extends ConsumerWidget {
                 key: const ValueKey('filter-type'),
                 icon: Icons.swap_vert_rounded,
                 label: switch (filter.type) {
-                  null => 'Semua jenis',
-                  TransactionType.income => 'Pemasukan',
-                  TransactionType.expense => 'Pengeluaran',
+                  null => strings.allTypes,
+                  TransactionType.income => strings.income,
+                  TransactionType.expense => strings.expense,
                 },
                 active: filter.type != null,
                 onTap: () => _pickType(context, ref, filter.type),
@@ -93,8 +100,8 @@ class _HistoryContent extends ConsumerWidget {
                 key: const ValueKey('filter-category'),
                 icon: Icons.category_outlined,
                 label: filter.categoryId == null
-                    ? 'Semua kategori'
-                    : 'Kategori: ${selectedCategory?.name ?? 'Terpilih'}',
+                    ? strings.allCategories
+                    : '${strings.category}: ${selectedCategory?.name ?? strings.selected}',
                 active: filter.categoryId != null,
                 onTap: () =>
                     _pickCategory(context, ref, filter.type, filter.categoryId),
@@ -104,7 +111,7 @@ class _HistoryContent extends ConsumerWidget {
                 _FilterPill(
                   key: const ValueKey('filter-reset'),
                   icon: Icons.restart_alt_rounded,
-                  label: 'Reset',
+                  label: strings.reset,
                   active: false,
                   foreground: AppColors.expense,
                   onTap: () => ref.read(historyFilterProvider.notifier).reset(),
@@ -115,19 +122,18 @@ class _HistoryContent extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         if (data.transactions.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.receipt_long_outlined,
-            title: 'Belum ada transaksi',
-            message: 'Transaksi yang kamu catat akan muncul di sini.',
+            title: strings.noTransactions,
+            message: strings.historyEmptyMessage,
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 56),
           )
         else if (filtered.isEmpty)
           EmptyState(
             icon: Icons.search_off_rounded,
-            title: 'Tidak ada transaksi yang cocok',
-            message:
-                'Coba ubah atau reset filter untuk melihat transaksi lainnya.',
-            actionLabel: 'Reset Filter',
+            title: strings.noMatchingTransactions,
+            message: strings.changeOrResetFilters,
+            actionLabel: strings.resetFilters,
             onAction: () => ref.read(historyFilterProvider.notifier).reset(),
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
           )
@@ -143,7 +149,7 @@ class _HistoryContent extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  '${entry.value.length} transaksi',
+                  '${entry.value.length} ${strings.transactionCount}',
                   style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                 ),
               ],
@@ -187,6 +193,7 @@ class _HistoryContent extends ConsumerWidget {
     WidgetRef ref,
     DateTime? current,
   ) async {
+    final strings = AppStrings.of(context);
     final now = DateTime.now();
     final result = await showMonthPicker(
       context,
@@ -195,7 +202,7 @@ class _HistoryContent extends ConsumerWidget {
       lastMonth: monthStart(now),
       firstMonth: DateTime(1990, 1),
       allowClear: true,
-      clearLabel: 'Semua Bulan',
+      clearLabel: strings.allMonthsTitle,
     );
     if (result == null || !context.mounted) return;
     ref.read(historyFilterProvider.notifier).setMonth(result.month);
@@ -206,14 +213,15 @@ class _HistoryContent extends ConsumerWidget {
     WidgetRef ref,
     TransactionType? current,
   ) async {
+    final strings = AppStrings.of(context);
     final choice = await _showOptionSheet<TransactionType>(
       context,
-      title: 'Jenis Transaksi',
+      title: strings.transactionKindTitle,
       selected: current,
       options: [
         _FilterOption(
           value: null,
-          label: 'Semua jenis',
+          label: strings.allTypes,
           leading: _IconBadge(
             icon: Icons.apps_rounded,
             color: AppColors.primary,
@@ -222,8 +230,8 @@ class _HistoryContent extends ConsumerWidget {
         ),
         _FilterOption(
           value: TransactionType.income,
-          label: 'Pemasukan',
-          leading: const _IconBadge(
+          label: strings.income,
+          leading: _IconBadge(
             icon: Icons.south_west_rounded,
             color: AppColors.income,
             background: AppColors.incomeSoft,
@@ -231,8 +239,8 @@ class _HistoryContent extends ConsumerWidget {
         ),
         _FilterOption(
           value: TransactionType.expense,
-          label: 'Pengeluaran',
-          leading: const _IconBadge(
+          label: strings.expense,
+          leading: _IconBadge(
             icon: Icons.north_east_rounded,
             color: AppColors.expense,
             background: AppColors.expenseSoft,
@@ -254,14 +262,15 @@ class _HistoryContent extends ConsumerWidget {
       for (final category in data.categories)
         if (type == null || category.type == type) category,
     ];
+    final strings = AppStrings.of(context);
     final choice = await _showOptionSheet<int>(
       context,
-      title: 'Kategori',
+      title: strings.category,
       selected: currentId,
       options: [
         _FilterOption(
           value: null,
-          label: 'Semua kategori',
+          label: strings.allCategories,
           leading: _IconBadge(
             icon: Icons.category_outlined,
             color: AppColors.primary,
@@ -272,7 +281,7 @@ class _HistoryContent extends ConsumerWidget {
           _FilterOption(
             value: category.id,
             label: category.type == TransactionType.income
-                ? '${category.name} (Pemasukan)'
+                ? '${category.name} (${strings.income})'
                 : category.name,
             leading: CategoryAvatar(
               iconKey: category.iconKey,

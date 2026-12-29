@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_strings.dart';
 import '../../providers/app_providers.dart';
 import 'empty_state.dart';
 
@@ -12,13 +13,16 @@ class DataErrorView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppStrings.of(context);
     return EmptyState(
       icon: Icons.error_outline_rounded,
-      title: 'Gagal memuat data',
+      title: strings.errorLoadingData,
       message:
           message ??
-          'Terjadi kendala saat membaca data keuanganmu. Coba muat ulang.',
-      actionLabel: 'Coba Lagi',
+          (strings.isEnglish
+              ? 'There was a problem reading your financial data. Try reloading.'
+              : 'Terjadi kendala saat membaca data keuanganmu. Coba muat ulang.'),
+      actionLabel: strings.isEnglish ? 'Try again' : 'Coba Lagi',
       onAction: () => refreshFinanceData(ref),
     );
   }

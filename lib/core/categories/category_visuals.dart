@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_strings.dart';
+
 /// Pilihan ikon untuk kategori.
 class CategoryIconOption {
   const CategoryIconOption({
@@ -274,6 +276,77 @@ final Map<String, IconData> _iconsByKey = {
 
 IconData categoryIconFor(String key) =>
     _iconsByKey[key] ?? Icons.category_rounded;
+
+const _englishCategoryLabels = <String, String>{
+  'food': 'Food',
+  'coffee': 'Coffee',
+  'transport': 'Transport',
+  'shopping': 'Shopping',
+  'bill': 'Bills',
+  'home': 'Home',
+  'health': 'Health',
+  'entertainment': 'Entertainment',
+  'education': 'Education',
+  'family': 'Family',
+  'gift': 'Gifts',
+  'salary': 'Salary',
+  'bonus': 'Bonus',
+  'investment': 'Investments',
+  'savings': 'Savings',
+  'travel': 'Travel',
+  'fitness': 'Fitness',
+  'pets': 'Pets',
+  'subscription': 'Subscriptions',
+  'transfer': 'Transfer',
+  'topup': 'Top Up',
+  'wallet': 'Digital wallet',
+  'bank': 'Bank',
+  'qris': 'QRIS',
+  'atm': 'Cash withdrawal',
+  'pulsa': 'Mobile credit',
+  'internet': 'Internet',
+  'electricity': 'Electricity',
+  'water': 'Water',
+  'gas': 'Gas',
+  'installment': 'Installments',
+  'insurance': 'Insurance',
+  'tax': 'Tax',
+  'parking': 'Parking',
+  'fuel': 'Fuel',
+  'toll': 'Toll',
+  'delivery': 'Delivery',
+  'cashback': 'Refund',
+  'rent': 'Rent',
+  'clothing': 'Clothing',
+  'beauty': 'Beauty',
+  'electronics': 'Electronics',
+  'laundry': 'Laundry',
+  'kids': 'Kids',
+  'toys': 'Toys',
+  'books': 'Books',
+  'music': 'Music',
+  'movie': 'Movies',
+  'donation': 'Donations',
+  'business': 'Business',
+  'freelance': 'Freelance',
+  'dividend': 'Dividends',
+  'cleaning': 'Cleaning',
+  'kitchen': 'Kitchen',
+  'repair': 'Repairs',
+  'other': 'Other',
+};
+
+String categoryOptionLabel(CategoryIconOption option, AppStrings strings) =>
+    strings.isEnglish
+    ? _englishCategoryLabels[option.key] ?? option.label
+    : option.label;
+
+/// Translate only untouched built-in names; custom category names stay intact.
+String categoryDisplayName(String name, String iconKey, AppStrings strings) {
+  final option = categoryIconOptions.where((item) => item.key == iconKey);
+  if (option.isEmpty || option.first.label != name) return name;
+  return categoryOptionLabel(option.first, strings);
+}
 
 /// Palet warna yang bisa dipilih untuk kategori.
 const categoryColorPalette = <int>[

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_card.dart';
@@ -41,121 +42,153 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final recap = buildMonthlyRecap(widget.data.transactions, widget.month);
     final isExpense = _breakdownType == TransactionType.expense;
     final breakdown = recap.breakdownFor(_breakdownType);
     final hasTransactions = !recap.totals.isEmpty;
 
-    return ListView(
+    return CustomScrollView(
       key: const ValueKey('recap-monthly-list'),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-      children: [
-        _NetSummaryCard(month: widget.month, totals: recap.totals),
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _TotalCard(
-                  key: const ValueKey('recap-income-card'),
-                  label: 'Pemasukan',
-                  amount: recap.totals.income,
-                  comparison: recap.incomeComparison,
-                  isIncome: true,
-                  amountKey: const ValueKey('recap-income-amount'),
-                  comparisonKey: const ValueKey('recap-income-comparison'),
+      slivers: [
+        SliverOverlapInjector(
+          handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              _NetSummaryCard(month: widget.month, totals: recap.totals),
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _TotalCard(
+                        key: const ValueKey('recap-income-card'),
+                        label: strings.income,
+                        amount: recap.totals.income,
+                        comparison: recap.incomeComparison,
+                        isIncome: true,
+                        amountKey: const ValueKey('recap-income-amount'),
+                        comparisonKey: const ValueKey(
+                          'recap-income-comparison',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TotalCard(
+                        key: const ValueKey('recap-expense-card'),
+                        label: strings.expense,
+                        amount: recap.totals.expense,
+                        comparison: recap.expenseComparison,
+                        isIncome: false,
+                        amountKey: const ValueKey('recap-expense-amount'),
+                        comparisonKey: const ValueKey(
+                          'recap-expense-comparison',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _TotalCard(
-                  key: const ValueKey('recap-expense-card'),
-                  label: 'Pengeluaran',
-                  amount: recap.totals.expense,
-                  comparison: recap.expenseComparison,
-                  isIncome: false,
-                  amountKey: const ValueKey('recap-expense-amount'),
-                  comparisonKey: const ValueKey('recap-expense-comparison'),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('recap-open-history'),
+                  onPressed: _openHistory,
+                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                  label: Text(
+                    strings.historyForMonth.replaceFirst(
+                      '{month}',
+                      formatMonthYear(widget.month),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primaryDark,
+                    side: BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            key: const ValueKey('recap-open-history'),
-            onPressed: _openHistory,
-            icon: const Icon(Icons.receipt_long_rounded, size: 18),
-            label: Text('Lihat Riwayat ${formatMonthYear(widget.month)}'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.primaryDark,
-              side: const BorderSide(color: AppColors.border),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+              const SizedBox(height: 24),
+              Text(strings.categoryDetails, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                strings.categoryBreakdownDescription,
+                style: theme.textTheme.bodySmall,
               ),
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Rincian Kategori', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Lihat kategori mana yang paling banyak menyerap atau memberi pemasukan.',
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
-        if (hasTransactions) ...[
-          TypeToggle(
-            keyPrefix: 'recap-',
-            value: _breakdownType,
-            onChanged: (value) {
-              if (value == _breakdownType) return;
-              setState(() => _breakdownType = value);
-            },
-          ),
-          const SizedBox(height: 12),
-          if (breakdown.isEmpty)
-            AppCard(
-              shadow: false,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: EmptyState(
-                icon: isExpense
-                    ? Icons.shopping_bag_rounded
-                    : Icons.savings_rounded,
-                title: 'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
-                message:
-                    'Transaksi ${isExpense ? 'pengeluaran' : 'pemasukan'} yang kamu catat bulan ini akan dirinci di sini.',
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 26,
+              const SizedBox(height: 12),
+              if (hasTransactions) ...[
+                TypeToggle(
+                  keyPrefix: 'recap-',
+                  value: _breakdownType,
+                  onChanged: (value) {
+                    if (value == _breakdownType) return;
+                    setState(() => _breakdownType = value);
+                  },
                 ),
-              ),
-            )
-          else
-            _BreakdownCard(entries: breakdown),
-        ] else
-          AppCard(
-            shadow: false,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: EmptyState(
-              icon: Icons.inbox_rounded,
-              title: 'Belum ada transaksi di ${formatMonthYear(widget.month)}',
-              message: 'Mulai catat pemasukan atau pengeluaran agar rekap bulan ini terisi.',
-              actionLabel: 'Catat Transaksi',
-              actionIcon: Icons.add_rounded,
-              onAction: _addTransaction,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
-            ),
+                const SizedBox(height: 12),
+                if (breakdown.isEmpty)
+                  AppCard(
+                    shadow: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: EmptyState(
+                      icon: isExpense
+                          ? Icons.shopping_bag_rounded
+                          : Icons.savings_rounded,
+                      title: isExpense
+                          ? strings.noExpenseData
+                          : strings.noIncomeData,
+                      message: strings.chartEmptyMessage,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 26,
+                      ),
+                    ),
+                  )
+                else
+                  _BreakdownCard(entries: breakdown),
+              ] else
+                AppCard(
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: EmptyState(
+                    icon: Icons.inbox_rounded,
+                    title: strings.emptyTransactionsForMonth.replaceFirst(
+                      '{month}',
+                      formatMonthYear(widget.month),
+                    ),
+                    message: strings.startRecordingTransactions,
+                    actionLabel: strings.addTransaction,
+                    actionIcon: Icons.add_rounded,
+                    onAction: _addTransaction,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 24,
+                    ),
+                  ),
+                ),
+            ]),
           ),
+        ),
       ],
     );
   }
@@ -186,8 +219,8 @@ class _NetSummaryCard extends StatelessWidget {
     return AppCard(
       padding: EdgeInsets.zero,
       bordered: false,
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0A594A), Color(0xFF12876E)],
+      gradient: LinearGradient(
+        colors: [AppColors.primaryDark, AppColors.primary],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),

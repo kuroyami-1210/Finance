@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/finance_calculations.dart';
+import '../l10n/app_strings.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
@@ -19,9 +20,10 @@ Future<MonthPickerResult?> showMonthPicker(
   DateTime? lastMonth,
   DateTime? firstMonth,
   bool allowClear = false,
-  String clearLabel = 'Semua Bulan',
+  String? clearLabel,
   DateTime? selectedMonth,
 }) {
+  final strings = AppStrings.of(context);
   return showDialog<MonthPickerResult>(
     context: context,
     builder: (_) => _MonthPickerDialog(
@@ -30,7 +32,7 @@ Future<MonthPickerResult?> showMonthPicker(
       firstMonth: monthStart(firstMonth ?? DateTime(2000, 1)),
       lastMonth: monthStart(lastMonth ?? DateTime(2100, 12)),
       allowClear: allowClear,
-      clearLabel: clearLabel,
+      clearLabel: clearLabel ?? strings.allMonths,
     ),
   );
 }
@@ -53,6 +55,7 @@ class MonthSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     return Container(
       height: 50,
       decoration: BoxDecoration(
@@ -64,7 +67,7 @@ class MonthSelector extends StatelessWidget {
         children: [
           IconButton(
             key: const ValueKey('month-prev'),
-            tooltip: 'Bulan sebelumnya',
+            tooltip: strings.previousMonth,
             onPressed: onPrevious,
             icon: const Icon(Icons.chevron_left_rounded),
             color: AppColors.textPrimary,
@@ -105,7 +108,7 @@ class MonthSelector extends StatelessWidget {
           ),
           IconButton(
             key: const ValueKey('month-next'),
-            tooltip: 'Bulan berikutnya',
+            tooltip: strings.nextMonth,
             onPressed: onNext,
             icon: const Icon(Icons.chevron_right_rounded),
             color: AppColors.textPrimary,
@@ -169,6 +172,7 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
@@ -182,12 +186,12 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Pilih Bulan',
+                      strings.isEnglish ? 'Select month' : 'Pilih Bulan',
                       style: theme.textTheme.titleLarge,
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Tutup',
+                    tooltip: strings.close,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -198,7 +202,7 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                 children: [
                   IconButton(
                     key: const ValueKey('picker-prev-year'),
-                    tooltip: 'Tahun sebelumnya',
+                    tooltip: strings.previousYear,
                     onPressed: _canGoPrevious
                         ? () => setState(() => _year--)
                         : null,
@@ -215,7 +219,7 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                   ),
                   IconButton(
                     key: const ValueKey('picker-next-year'),
-                    tooltip: 'Tahun berikutnya',
+                    tooltip: strings.nextYear,
                     onPressed: _canGoNext
                         ? () => setState(() => _year++)
                         : null,
@@ -235,7 +239,7 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                   for (var month = 1; month <= 12; month++)
                     _MonthCell(
                       key: ValueKey('month-$month'),
-                      label: _monthName(month),
+                      label: _monthName(month, strings.isEnglish),
                       selected: _isSelected(month),
                       enabled: !_isDisabled(month),
                       onTap: () =>
@@ -263,22 +267,22 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
     );
   }
 
-  static String _monthName(int month) {
+  static String _monthName(int month, bool isEnglish) {
     const names = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
+      ['January', 'Januari'],
+      ['February', 'Februari'],
+      ['March', 'Maret'],
+      ['April', 'April'],
+      ['May', 'Mei'],
+      ['June', 'Juni'],
+      ['July', 'Juli'],
+      ['August', 'Agustus'],
+      ['September', 'September'],
+      ['October', 'Oktober'],
+      ['November', 'November'],
+      ['December', 'Desember'],
     ];
-    return names[month - 1];
+    return names[month - 1][isEnglish ? 0 : 1];
   }
 }
 

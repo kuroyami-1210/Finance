@@ -11,16 +11,25 @@ abstract final class AppColors {
       HSLColor.fromColor(_seed).withLightness(0.25).toColor();
   static Color get primarySoft =>
       HSLColor.fromColor(_seed).withLightness(0.91).toColor();
-  static const background = Color(0xFFF4F6F3);
-  static const surface = Color(0xFFFFFFFF);
+  static Color get background =>
+      HSLColor.fromColor(_seed).withLightness(0.975).toColor();
+  static Color get surface => Color.lerp(Colors.white, primarySoft, 0.16)!;
   static const textPrimary = Color(0xFF15221E);
   static const textSecondary = Color(0xFF66736D);
-  static const border = Color(0xFFE4EAE6);
-  static const chipBackground = Color(0xFFF3F6F3);
-  static const income = Color(0xFF1A9A67);
-  static const incomeSoft = Color(0xFFE7F6EE);
-  static const expense = Color(0xFFD9544D);
-  static const expenseSoft = Color(0xFFFCECEA);
+  static Color get border =>
+      HSLColor.fromColor(_seed)
+          .withSaturation(0.14)
+          .withLightness(0.88)
+          .toColor();
+  static Color get chipBackground =>
+      HSLColor.fromColor(_seed)
+          .withSaturation(0.12)
+          .withLightness(0.96)
+          .toColor();
+  static Color get income => primary;
+  static Color get incomeSoft => primarySoft;
+  static Color get expense => accent;
+  static Color get expenseSoft => accentSoft;
   static Color get accent =>
       HSLColor.fromColor(_seed)
           .withHue((HSLColor.fromColor(_seed).hue + 35) % 360)
@@ -49,11 +58,11 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         onError: Colors.white,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
-        surfaceContainerLowest: Colors.white,
-        surfaceContainerLow: const Color(0xFFF8FAF8),
-        surfaceContainer: const Color(0xFFF1F4F1),
-        surfaceContainerHigh: const Color(0xFFEBF0EC),
-        surfaceContainerHighest: const Color(0xFFE5EAE6),
+        surfaceContainerLowest: AppColors.surface,
+        surfaceContainerLow: Color.lerp(Colors.white, AppColors.primarySoft, 0.24)!,
+        surfaceContainer: Color.lerp(Colors.white, AppColors.primarySoft, 0.4)!,
+        surfaceContainerHigh: Color.lerp(Colors.white, AppColors.primarySoft, 0.58)!,
+        surfaceContainerHighest: Color.lerp(Colors.white, AppColors.primarySoft, 0.76)!,
         outline: const Color(0xFF8A9791),
         outlineVariant: AppColors.border,
       );
@@ -119,18 +128,18 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
       ),
       surfaceTintColor: Colors.transparent,
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: AppColors.border,
       thickness: 1,
       space: 1,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: const Color(0xFFF7F9F7),
+      fillColor: Color.lerp(Colors.white, AppColors.primarySoft, 0.35)!,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       labelStyle: const TextStyle(color: AppColors.textSecondary),
       hintStyle: const TextStyle(color: Color(0xFF9AA6A0)),
@@ -140,11 +149,11 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -152,11 +161,11 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.expense, width: 1.2),
+        borderSide: BorderSide(color: AppColors.expense, width: 1.2),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.expense, width: 1.6),
+        borderSide: BorderSide(color: AppColors.expense, width: 1.6),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -176,7 +185,7 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         foregroundColor: AppColors.textPrimary,
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
@@ -198,7 +207,7 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
       extendedTextStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       elevation: 0,
       height: 72,
       indicatorColor: AppColors.primarySoft,
