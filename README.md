@@ -48,20 +48,23 @@ dart run build_runner build --delete-conflicting-outputs
 
 ## Build APK lewat GitHub Actions
 
-Workflow `.github/workflows/build-apk.yml` membangun APK rilis di cloud setiap kali
-kode di-push ke branch `main` (atau dipicu manual dari tab **Actions**).
+Workflow `.github/workflows/build-apk.yml` membangun APK bertanda tangan tetap di
+cloud setiap kali kode di-push ke branch `main` (atau dipicu manual dari tab **Actions**).
 
-1. Buat repositori kosong di GitHub (misalnya `keuangan-saya`).
-2. Hubungkan dan push proyek dari folder `finance_application`:
+Sebelum build pertama dengan penandatanganan tetap, tambahkan repository secrets berikut
+di GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
 
-   ```bash
-   git remote add origin https://github.com/<username>/keuangan-saya.git
-   git push -u origin main
-   ```
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
 
-3. Buka repositori di GitHub → tab **Actions** → workflow **Build APK**.
-4. Setelah selesai, unduh artifact **keuangan-saya-apk** (berisi `app-release.apk`),
-   ekstrak, lalu pasang di HP Android.
+Jangan commit keystore atau membagikan nilai secret. Setelah keystore stabil aktif,
+pertahankan semua secret untuk build mendatang agar Android menerima APK baru sebagai
+pembaruan aplikasi yang sama.
+
+Build menghasilkan artifact **keuangan-saya-apk** berisi `app-release.apk`. Unduh zip
+dari tab **Actions → workflow run → Artifacts**, ekstrak, lalu pasang APK di HP Android.
 
 ## Pengujian
 
