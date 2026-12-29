@@ -18,9 +18,7 @@ const _axisLabelStyle = TextStyle(
   color: AppColors.textSecondary,
 );
 
-const _hiddenAxisTitles = AxisTitles(
-  sideTitles: SideTitles(showTitles: false),
-);
+const _hiddenAxisTitles = AxisTitles(sideTitles: SideTitles(showTitles: false));
 
 const _cashflowLegend = [
   _LegendEntry('Pemasukan', AppColors.income),
@@ -71,8 +69,8 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
     );
     final touchedIndex =
         _touchedSection >= 0 && _touchedSection < breakdown.length
-            ? _touchedSection
-            : -1;
+        ? _touchedSection
+        : -1;
 
     return ListView(
       key: const ValueKey('recap-charts-list'),
@@ -88,7 +86,9 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
   }
 
   Widget _buildTrendCard(ThemeData theme, List<MonthlyTrendPoint> points) {
-    final hasData = points.any((point) => point.income > 0 || point.expense > 0);
+    final hasData = points.any(
+      (point) => point.income > 0 || point.expense > 0,
+    );
     final maxValue = points.fold<int>(
       0,
       (current, point) =>
@@ -366,8 +366,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: EmptyState(
                 icon: Icons.donut_large_rounded,
-                title:
-                    'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
+                title: 'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
                 message:
                     'Komposisi kategori ${isExpense ? 'pengeluaran' : 'pemasukan'} bulan ini akan muncul di sini.',
                 padding: const EdgeInsets.symmetric(
@@ -440,8 +439,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
               child: EmptyState(
                 icon: Icons.show_chart_rounded,
                 title: 'Belum ada arus kas',
-                message:
-                    'Transaksi harian di bulan ini akan tampil sebagai grafik arus kas.',
+                message: 'Transaksi harian di bulan ini akan tampil sebagai grafik arus kas.',
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 16,
@@ -460,8 +458,9 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                       constraints.maxWidth - 52,
                     );
                     final slot = plotWidth / points.length;
-                    final rodWidth =
-                        ((slot - 2.2) / 2).clamp(1.8, 5.0).toDouble();
+                    final rodWidth = ((slot - 2.2) / 2)
+                        .clamp(1.8, 5.0)
+                        .toDouble();
                     final barsSpace = points.length >= 28 ? 1.0 : 2.0;
 
                     return BarChart(
@@ -537,8 +536,7 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                             maxContentWidth: 170,
                             fitInsideHorizontally: true,
                             fitInsideVertically: true,
-                            getTooltipColor: (group) =>
-                                const Color(0xFF15221E),
+                            getTooltipColor: (group) => const Color(0xFF15221E),
                             getTooltipItem: (group, groupIndex, rod, rodIndex) {
                               final index = group.x;
                               if (index < 0 || index >= points.length) {
@@ -546,8 +544,9 @@ class _ChartsRecapTabState extends State<ChartsRecapTab> {
                               }
                               final point = points[index];
                               final isIncome = rodIndex == 0;
-                              final amount =
-                                  isIncome ? point.income : point.expense;
+                              final amount = isIncome
+                                  ? point.income
+                                  : point.expense;
                               final date = DateTime(
                                 widget.month.year,
                                 widget.month.month,
@@ -724,8 +723,9 @@ class _DonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final safeIndex =
-        touchedIndex >= 0 && touchedIndex < entries.length ? touchedIndex : -1;
+    final safeIndex = touchedIndex >= 0 && touchedIndex < entries.length
+        ? touchedIndex
+        : -1;
     final active = safeIndex >= 0 ? entries[safeIndex] : null;
     final isExpense = type == TransactionType.expense;
 
@@ -746,7 +746,8 @@ class _DonutChart extends StatelessWidget {
               startDegreeOffset: -90,
               pieTouchData: PieTouchData(
                 touchCallback: (event, response) {
-                  final index = (!event.isInterestedForInteractions ||
+                  final index =
+                      (!event.isInterestedForInteractions ||
                           response == null ||
                           response.touchedSection == null)
                       ? -1
@@ -768,9 +769,7 @@ class _DonutChart extends StatelessWidget {
                 children: [
                   Text(
                     active == null
-                        ? (isExpense
-                            ? 'Total Pengeluaran'
-                            : 'Total Pemasukan')
+                        ? (isExpense ? 'Total Pengeluaran' : 'Total Pemasukan')
                         : active.category.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -801,7 +800,7 @@ class _DonutChart extends StatelessWidget {
                     active == null
                         ? '${entries.length} kategori'
                         : formatSharePercent(active.share),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
@@ -853,11 +852,13 @@ class _CompositionLegend extends StatelessWidget {
       children: [
         for (var index = 0; index < entries.length; index++)
           Padding(
-            padding: EdgeInsets.only(bottom: index == entries.length - 1 ? 0 : 2),
+            padding: EdgeInsets.only(
+              bottom: index == entries.length - 1 ? 0 : 2,
+            ),
             child: Material(
               color: index == selectedIndex
                   ? Color(entries[index].category.colorValue)
-                      .withValues(alpha: 0.10)
+                        .withValues(alpha: 0.10)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               clipBehavior: Clip.antiAlias,

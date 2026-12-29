@@ -34,9 +34,7 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
 
   void _addTransaction() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const TransactionFormPage(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const TransactionFormPage()),
     );
   }
 
@@ -133,8 +131,7 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
                 icon: isExpense
                     ? Icons.shopping_bag_rounded
                     : Icons.savings_rounded,
-                title:
-                    'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
+                title: 'Belum ada ${isExpense ? 'pengeluaran' : 'pemasukan'}',
                 message:
                     'Transaksi ${isExpense ? 'pengeluaran' : 'pemasukan'} yang kamu catat bulan ini akan dirinci di sini.',
                 padding: const EdgeInsets.symmetric(
@@ -152,15 +149,11 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
             child: EmptyState(
               icon: Icons.inbox_rounded,
               title: 'Belum ada transaksi di ${formatMonthYear(widget.month)}',
-              message:
-                  'Mulai catat pemasukan atau pengeluaran agar rekap bulan ini terisi.',
+              message: 'Mulai catat pemasukan atau pengeluaran agar rekap bulan ini terisi.',
               actionLabel: 'Catat Transaksi',
               actionIcon: Icons.add_rounded,
               onAction: _addTransaction,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 24,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
             ),
           ),
       ],

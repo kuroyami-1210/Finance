@@ -97,7 +97,11 @@ String formatSharePercent(double share) =>
 
 /// Format persentase perubahan bertanda, contoh: `+12,5%`, `-4%`, `0%`.
 String formatSignedPercent(double percent) {
-  final sign = percent > 0 ? '+' : percent < 0 ? '-' : '';
+  final sign = percent > 0
+      ? '+'
+      : percent < 0
+      ? '-'
+      : '';
   return '$sign${_formatFixedTrimmed(percent.abs(), 1)}%';
 }
 
@@ -113,7 +117,8 @@ String formatMonthYear(DateTime month) =>
     '${_monthNames[month.month - 1]} ${month.year}';
 
 /// Nama bulan singkat, contoh: `Des`.
-String formatShortMonthName(DateTime month) => _shortMonthNames[month.month - 1];
+String formatShortMonthName(DateTime month) =>
+    _shortMonthNames[month.month - 1];
 
 /// Nama hari dan tanggal lengkap, contoh: `Senin, 28 Desember 2026`.
 String formatFullDate(DateTime date) =>
@@ -130,7 +135,8 @@ String formatDayMonth(DateTime date) =>
 /// Judul kelompok tanggal pada riwayat transaksi.
 String formatDateGroupTitle(String dayKey, {DateTime? today}) {
   final now = today ?? DateTime.now();
-  final todayKey = '${now.year}-${_twoDigits(now.month)}-${_twoDigits(now.day)}';
+  final todayKey =
+      '${now.year}-${_twoDigits(now.month)}-${_twoDigits(now.day)}';
   final yesterday = now.subtract(const Duration(days: 1));
   final yesterdayKey =
       '${yesterday.year}-${_twoDigits(yesterday.month)}-${_twoDigits(yesterday.day)}';

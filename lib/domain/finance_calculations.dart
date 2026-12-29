@@ -20,17 +20,23 @@ String monthKey(DateTime month) =>
 String dayKeyFor(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-/// Total saldo utama: saldo awal + seluruh pemasukan - seluruh pengeluaran.
-int calculateBalance(
-  int initialBalance,
-  Iterable<TransactionWithCategory> transactions,
-) {
-  var balance = initialBalance;
+/// Total saldo utama: seluruh pemasukan - seluruh pengeluaran.
+int calculateBalance(Iterable<TransactionWithCategory> transactions) {
+  var balance = 0;
   for (final item in transactions) {
     final amount = item.transaction.amount;
-    balance += item.transaction.type == TransactionType.income ? amount : -amount;
+    balance += item.transaction.type == TransactionType.income
+        ? amount
+        : -amount;
   }
   return balance;
+}
+
+const transactionEditWindow = Duration(minutes: 10);
+
+bool canModifyTransaction(TransactionRecord transaction, DateTime now) {
+  final age = now.difference(transaction.createdAt);
+  return !age.isNegative && age < transactionEditWindow;
 }
 
 /// Ringkasan pemasukan dan pengeluaran untuk satu bulan.
@@ -102,8 +108,10 @@ class MonthlyRecap {
   AmountComparison get incomeComparison =>
       AmountComparison(current: totals.income, previous: previousTotals.income);
 
-  AmountComparison get expenseComparison =>
-      AmountComparison(current: totals.expense, previous: previousTotals.expense);
+  AmountComparison get expenseComparison => AmountComparison(
+    current: totals.expense,
+    previous: previousTotals.expense,
+  );
 
   List<CategoryTotal> breakdownFor(TransactionType type) =>
       type == TransactionType.expense ? expenseByCategory : incomeByCategory;
@@ -159,15 +167,16 @@ Iterable<TransactionWithCategory> transactionsInMonth(
   DateTime month,
 ) {
   final prefix = monthKey(month);
-  return transactions.where((item) => item.transaction.dayKey.startsWith(prefix));
+  return transactions.where(
+    (item) => item.transaction.dayKey.startsWith(prefix),
+  );
 }
 
 /// Ringkasan total untuk satu bulan.
 MonthTotals totalsForMonth(
   Iterable<TransactionWithCategory> transactions,
   DateTime month,
-) =>
-    _totalsForTransactions(transactionsInMonth(transactions, month));
+) => _totalsForTransactions(transactionsInMonth(transactions, month));
 
 List<CategoryTotal> _categoryBreakdown(
   Iterable<TransactionWithCategory> transactions,
@@ -187,7 +196,10 @@ List<CategoryTotal> _categoryBreakdown(
     );
   }
 
-  final total = amountByCategory.values.fold<int>(0, (sum, value) => sum + value);
+  final total = amountByCategory.values.fold<int>(
+    0,
+    (sum, value) => sum + value,
+  );
   if (total == 0) return const [];
 
   final result = [
@@ -213,16 +225,20 @@ MonthlyRecap buildMonthlyRecap(
   DateTime month,
 ) {
   final normalizedMonth = monthStart(month);
-  final current = transactionsInMonth(allTransactions, normalizedMonth).toList();
-  final previous =
-      transactionsInMonth(allTransactions, addMonths(normalizedMonth, -1)).toList();
+  final current = transactionsInMonth(
+    allTransactions,
+    normalizedMonth,
+  ).toList();
+  final previous = transactionsInMonth(
+    allTransactions,
+    addMonths(normalizedMonth, -1),
+  ).toList();
 
   return MonthlyRecap(
     month: normalizedMonth,
     totals: _totalsForTransactions(current),
     previousTotals: _totalsForTransactions(previous),
-    expenseByCategory:
-        _categoryBreakdown(current, TransactionType.expense),
+    expenseByCategory: _categoryBreakdown(current, TransactionType.expense),
     incomeByCategory: _categoryBreakdown(current, TransactionType.income),
   );
 }
@@ -232,8 +248,7 @@ List<CategoryTotal> categoryBreakdownForMonth(
   Iterable<TransactionWithCategory> allTransactions,
   DateTime month,
   TransactionType type,
-) =>
-    _categoryBreakdown(transactionsInMonth(allTransactions, month), type);
+) => _categoryBreakdown(transactionsInMonth(allTransactions, month), type);
 
 /// Tren bulanan, diurutkan dari bulan terlama sampai [endMonth].
 List<MonthlyTrendPoint> buildMonthlyTrend(

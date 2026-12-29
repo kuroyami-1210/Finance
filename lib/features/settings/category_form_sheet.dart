@@ -29,10 +29,7 @@ Future<bool?> showCategoryFormSheet(
         padding: EdgeInsets.only(bottom: bottomInset),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: availableHeight * 0.94),
-          child: CategoryFormSheet(
-            initial: initial,
-            initialType: initialType,
-          ),
+          child: CategoryFormSheet(initial: initial, initialType: initialType),
         ),
       );
     },
@@ -40,11 +37,7 @@ Future<bool?> showCategoryFormSheet(
 }
 
 class CategoryFormSheet extends ConsumerStatefulWidget {
-  const CategoryFormSheet({
-    super.key,
-    this.initial,
-    required this.initialType,
-  });
+  const CategoryFormSheet({super.key, this.initial, required this.initialType});
 
   final CategoryRecord? initial;
   final TransactionType initialType;
@@ -320,9 +313,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       autofocus: !_isEditing,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        LengthLimitingTextInputFormatter(40),
-                      ],
+                      inputFormatters: [LengthLimitingTextInputFormatter(40)],
                       validator: _validateName,
                       onChanged: (_) {
                         setState(() {
@@ -343,11 +334,11 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       itemCount: categoryIconOptions.length,
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 5,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 0.82,
-                      ),
+                            crossAxisCount: 6,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 1,
+                          ),
                       itemBuilder: (context, index) {
                         final option = categoryIconOptions[index];
                         return _IconChoice(
@@ -370,9 +361,11 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        for (var index = 0;
-                            index < categoryColorPalette.length;
-                            index++)
+                        for (
+                          var index = 0;
+                          index < categoryColorPalette.length;
+                          index++
+                        )
                           _ColorChoice(
                             key: ValueKey('category-color-$index'),
                             color: categoryColorPalette[index],
@@ -454,8 +447,8 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       _saving
                           ? 'Menyimpan...'
                           : _isEditing
-                              ? 'Simpan Perubahan'
-                              : 'Tambah Kategori',
+                          ? 'Simpan Perubahan'
+                          : 'Tambah Kategori',
                     ),
                   ),
                 ),
@@ -477,10 +470,8 @@ class _SheetLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -499,44 +490,32 @@ class _IconChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primarySoft : AppColors.chipBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 1.5,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              option.icon,
-              size: 21,
-              color: selected ? AppColors.primary : AppColors.textSecondary,
+    return Tooltip(
+      message: option.label,
+      child: Semantics(
+        label: option.label,
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? AppColors.primarySoft : AppColors.chipBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+            side: BorderSide(
+              color: selected ? AppColors.primary : AppColors.border,
+              width: selected ? 1.5 : 1,
             ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: Text(
-                option.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? AppColors.primaryDark
-                      : AppColors.textSecondary,
-                ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: Icon(
+                option.icon,
+                size: 24,
+                color: selected ? AppColors.primary : AppColors.textSecondary,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

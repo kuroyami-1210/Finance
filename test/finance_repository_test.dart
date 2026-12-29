@@ -18,7 +18,7 @@ void main() {
     await database.close();
   });
 
-  test('database baru berisi kategori bawaan dan saldo awal nol', () async {
+  test('database baru berisi kategori bawaan dan preferensi default', () async {
     final categories = await repository.watchCategories().first;
     expect(categories.length, defaultCategories.length);
     expect(
@@ -49,25 +49,27 @@ void main() {
     );
     expect(categories.every((category) => !category.isArchived), isTrue);
 
-    final settings = await repository.watchSettings().first;
-    expect(settings.id, 1);
-    expect(settings.initialBalance, 0);
+    final preferences = await repository.watchPreferences().first;
+    expect(preferences.id, 1);
+    expect(preferences.languageCode, 'id');
+    expect(preferences.themeSeed, 0xFF0E6F5C);
   });
 
-  test('saldo awal dapat diperbarui', () async {
-    await repository.setInitialBalance(2500000);
-    expect((await repository.watchSettings().first).initialBalance, 2500000);
-
-    await repository.setInitialBalance(0);
-    expect((await repository.watchSettings().first).initialBalance, 0);
+  test('preferensi bahasa dan tema dapat diperbarui', () async {
+    await repository.updatePreferences(
+      languageCode: 'en',
+      themeSeed: 0xFF1976D2,
+    );
+    final preferences = await repository.watchPreferences().first;
+    expect(preferences.languageCode, 'en');
+    expect(preferences.themeSeed, 0xFF1976D2);
   });
 
   test('tambah, ubah, dan hapus transaksi dengan kategori ter-join', () async {
     final categories = await repository.watchCategories().first;
     final food = categories.firstWhere(
       (category) =>
-          category.name == 'Makan' &&
-          category.type == TransactionType.expense,
+          category.name == 'Makan' && category.type == TransactionType.expense,
     );
     final salary = categories.firstWhere(
       (category) =>
@@ -142,6 +144,47 @@ void main() {
       throwsA(anything),
     );
     expect(await repository.watchTransactions().first, isEmpty);
+  });
+
+  test('transaksi hanya dapat diubah atau dihapus sebelum 10 menit', () async {
+    var now = DateTime(2026, 12, 29, 12);
+    repository = FinanceRepository(database, clock: () => now);
+    final categories = await repository.watchCategories().first;
+    final food = categories.firstWhere((category) => category.name == 'Makan');
+    final id = await repository.addTransaction(
+      type: TransactionType.expense,
+      amount: 5000,
+      categoryId: food.id,
+      date: now,
+      note: '',
+    );
+
+    now = now.add(const Duration(minutes: 9, seconds: 59));
+    await repository.updateTransaction(
+      id: id,
+      type: TransactionType.expense,
+      amount: 6000,
+      categoryId: food.id,
+      date: now,
+      note: '',
+    );
+
+    now = DateTime(2026, 12, 29, 12).add(const Duration(minutes: 10));
+    await expectLater(
+      repository.updateTransaction(
+        id: id,
+        type: TransactionType.expense,
+        amount: 7000,
+        categoryId: food.id,
+        date: now,
+        note: '',
+      ),
+      throwsA(isA<TransactionLockedException>()),
+    );
+    await expectLater(
+      repository.deleteTransaction(id),
+      throwsA(isA<TransactionLockedException>()),
+    );
   });
 
   test('kategori dapat ditambah, diubah, diarsipkan, dan dipulihkan', () async {

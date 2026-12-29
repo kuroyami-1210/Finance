@@ -67,10 +67,9 @@ void main() {
     tester,
   ) async {
     final repository = FakeFinanceRepository();
-    await repository.setInitialBalance(1000000);
     await _pumpApp(tester, repository);
 
-    expect(_textOf(tester, 'home-balance'), 'Rp 1.000.000');
+    expect(_textOf(tester, 'home-balance'), 'Rp 0');
     expect(find.text('Belum ada transaksi'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('home-add-transaction')));
@@ -97,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Catat Transaksi'), findsNothing);
-    expect(_textOf(tester, 'home-balance'), 'Rp 750.000');
+    expect(_textOf(tester, 'home-balance'), '-Rp 250.000');
     expect(find.text('Makan siang'), findsOneWidget);
     expect(find.text('-Rp 250.000'), findsWidgets);
 
@@ -170,10 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit Transaksi'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('amount-field')),
-      '55000',
-    );
+    await tester.enterText(find.byKey(const ValueKey('amount-field')), '55000');
     await tester.enterText(
       find.byKey(const ValueKey('note-field')),
       'Makan malam',
@@ -321,30 +317,26 @@ void main() {
     expect(find.text('Belum ada arus kas'), findsNothing);
   });
 
-  testWidgets('pengaturan: ubah saldo awal dan kelola kategori', (
-    tester,
-  ) async {
+  testWidgets('pengaturan: bahasa, tema, dan kategori', (tester) async {
     final repository = FakeFinanceRepository();
     await _pumpApp(tester, repository);
 
     await tester.tap(find.byKey(const ValueKey('nav-settings')));
     await tester.pumpAndSettle();
-    expect(_textOf(tester, 'settings-initial-balance'), 'Rp 0');
-
-    await tester.tap(find.byKey(const ValueKey('edit-initial-balance')));
+    expect(find.text('Saldo Awal'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('theme-blue')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('initial-balance-field')),
-      '1500000',
-    );
-    await tester.pump();
-    expect(find.text('1.500.000'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('save-initial-balance')));
-    await tester.pumpAndSettle();
-    await _clearSnackBar(tester);
+    expect(repository.preferences.themeSeed, 0xFF1976D2);
 
-    expect(_textOf(tester, 'settings-initial-balance'), 'Rp 1.500.000');
-    expect(repository.settings.initialBalance, 1500000);
+    await tester.tap(find.byKey(const ValueKey('settings-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    expect(repository.preferences.languageCode, 'en');
+    await tester.tap(find.byKey(const ValueKey('settings-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bahasa Indonesia').last);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('add-category')));
     await tester.pumpAndSettle();
@@ -370,8 +362,7 @@ void main() {
 
     final kopi = repository.categories.firstWhere(
       (category) =>
-          category.name == 'Kopi' &&
-          category.type == TransactionType.expense,
+          category.name == 'Kopi' && category.type == TransactionType.expense,
     );
     expect(kopi.iconKey, 'coffee');
     expect(kopi.isArchived, isFalse);
@@ -407,9 +398,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey('category-archive-${kopi.id}')));
     await tester.pumpAndSettle();
     expect(find.text('Arsipkan kategori?'), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey('confirm-archive-category')),
-    );
+    await tester.tap(find.byKey(const ValueKey('confirm-archive-category')));
     await tester.pumpAndSettle();
     await _clearSnackBar(tester);
 

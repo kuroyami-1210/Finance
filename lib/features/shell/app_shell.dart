@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/app_providers.dart';
 import '../home/home_page.dart';
@@ -23,6 +24,7 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedTab = ref.watch(selectedTabProvider);
+    final strings = AppStrings.of(context);
 
     return Scaffold(
       body: IndexedStack(index: selectedTab, children: _pages),
@@ -37,7 +39,7 @@ class AppShell extends ConsumerWidget {
                 );
               },
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Catat'),
+              label: Text(strings.isEnglish ? 'Add' : 'Catat'),
             )
           : null,
       bottomNavigationBar: DecoratedBox(
@@ -49,30 +51,30 @@ class AppShell extends ConsumerWidget {
           selectedIndex: selectedTab,
           onDestinationSelected: (index) =>
               ref.read(selectedTabProvider.notifier).select(index),
-          destinations: const [
+          destinations: [
             NavigationDestination(
               key: ValueKey('nav-home'),
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded),
-              label: 'Beranda',
+              label: strings.home,
             ),
             NavigationDestination(
               key: ValueKey('nav-history'),
               icon: Icon(Icons.receipt_long_outlined),
               selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'Riwayat',
+              label: strings.history,
             ),
             NavigationDestination(
               key: ValueKey('nav-recap'),
               icon: Icon(Icons.bar_chart_outlined),
               selectedIcon: Icon(Icons.bar_chart_rounded),
-              label: 'Rekap',
+              label: strings.recap,
             ),
             NavigationDestination(
               key: ValueKey('nav-settings'),
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings_rounded),
-              label: 'Pengaturan',
+              label: strings.settings,
             ),
           ],
         ),

@@ -15,7 +15,8 @@ class DataErrorView extends ConsumerWidget {
     return EmptyState(
       icon: Icons.error_outline_rounded,
       title: 'Gagal memuat data',
-      message: message ??
+      message:
+          message ??
           'Terjadi kendala saat membaca data keuanganmu. Coba muat ulang.',
       actionLabel: 'Coba Lagi',
       onAction: () => refreshFinanceData(ref),

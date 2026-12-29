@@ -2,9 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Palet warna utama aplikasi.
 abstract final class AppColors {
-  static const primary = Color(0xFF0E6F5C);
-  static const primaryDark = Color(0xFF093F34);
-  static const primarySoft = Color(0xFFE2F3ED);
+  static Color _seed = const Color(0xFF0E6F5C);
+
+  static void configure(int seedValue) => _seed = Color(seedValue);
+
+  static Color get primary => _seed;
+  static Color get primaryDark =>
+      HSLColor.fromColor(_seed).withLightness(0.25).toColor();
+  static Color get primarySoft =>
+      HSLColor.fromColor(_seed).withLightness(0.91).toColor();
   static const background = Color(0xFFF4F6F3);
   static const surface = Color(0xFFFFFFFF);
   static const textPrimary = Color(0xFF15221E);
@@ -15,35 +21,42 @@ abstract final class AppColors {
   static const incomeSoft = Color(0xFFE7F6EE);
   static const expense = Color(0xFFD9544D);
   static const expenseSoft = Color(0xFFFCECEA);
-  static const accent = Color(0xFFF0A64B);
-  static const accentSoft = Color(0xFFFFF3E0);
+  static Color get accent =>
+      HSLColor.fromColor(_seed)
+          .withHue((HSLColor.fromColor(_seed).hue + 35) % 360)
+          .withLightness(0.5)
+          .toColor();
+  static Color get accentSoft =>
+      HSLColor.fromColor(accent).withLightness(0.92).toColor();
 }
 
-ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    brightness: Brightness.light,
-  ).copyWith(
-    primary: AppColors.primary,
-    onPrimary: Colors.white,
-    primaryContainer: AppColors.primarySoft,
-    onPrimaryContainer: AppColors.primaryDark,
-    secondary: AppColors.accent,
-    onSecondary: const Color(0xFF3D2900),
-    secondaryContainer: const Color(0xFFFFF0D8),
-    onSecondaryContainer: const Color(0xFF4B3200),
-    error: AppColors.expense,
-    onError: Colors.white,
-    surface: AppColors.surface,
-    onSurface: AppColors.textPrimary,
-    surfaceContainerLowest: Colors.white,
-    surfaceContainerLow: const Color(0xFFF8FAF8),
-    surfaceContainer: const Color(0xFFF1F4F1),
-    surfaceContainerHigh: const Color(0xFFEBF0EC),
-    surfaceContainerHighest: const Color(0xFFE5EAE6),
-    outline: const Color(0xFF8A9791),
-    outlineVariant: AppColors.border,
-  );
+ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
+  AppColors.configure(seedColor);
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.primary,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: AppColors.primary,
+        onPrimary: Colors.white,
+        primaryContainer: AppColors.primarySoft,
+        onPrimaryContainer: AppColors.primaryDark,
+        secondary: AppColors.accent,
+        onSecondary: const Color(0xFF3D2900),
+        secondaryContainer: const Color(0xFFFFF0D8),
+        onSecondaryContainer: const Color(0xFF4B3200),
+        error: AppColors.expense,
+        onError: Colors.white,
+        surface: AppColors.surface,
+        onSurface: AppColors.textPrimary,
+        surfaceContainerLowest: Colors.white,
+        surfaceContainerLow: const Color(0xFFF8FAF8),
+        surfaceContainer: const Color(0xFFF1F4F1),
+        surfaceContainerHigh: const Color(0xFFEBF0EC),
+        surfaceContainerHighest: const Color(0xFFE5EAE6),
+        outline: const Color(0xFF8A9791),
+        outlineVariant: AppColors.border,
+      );
 
   final base = ThemeData(
     useMaterial3: true,
@@ -71,9 +84,7 @@ ThemeData buildAppTheme() {
         titleSmall: base.textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w600,
         ),
-        bodyMedium: base.textTheme.bodyMedium?.copyWith(
-          height: 1.45,
-        ),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.45),
         bodySmall: base.textTheme.bodySmall?.copyWith(
           color: AppColors.textSecondary,
           height: 1.4,
@@ -137,7 +148,7 @@ ThemeData buildAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.6),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -178,7 +189,7 @@ ThemeData buildAppTheme() {
         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
       ),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       elevation: 3,
@@ -242,7 +253,7 @@ ThemeData buildAppTheme() {
       headerBackgroundColor: AppColors.primary,
       headerForegroundColor: Colors.white,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: AppColors.primary,
     ),
   );

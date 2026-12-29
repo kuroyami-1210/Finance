@@ -38,29 +38,38 @@ class Transactions extends Table {
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DataClassName('AppSettingsRecord')
-class AppSettings extends Table {
+@DataClassName('AppPreferencesRecord')
+class AppPreferences extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
-  IntColumn get initialBalance => integer().withDefault(const Constant(0))();
+  TextColumn get languageCode => text().withDefault(const Constant('id'))();
+  IntColumn get themeSeed =>
+      integer().withDefault(const Constant(0xFF0E6F5C))();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Categories, Transactions, AppSettings])
+@DriftDatabase(tables: [Categories, Transactions, AppPreferences])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _seedDefaults();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(appPreferences);
+        await into(appPreferences).insert(const AppPreferencesCompanion());
+        await customStatement('DROP TABLE IF EXISTS app_settings');
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -80,7 +89,7 @@ class AppDatabase extends _$AppDatabase {
           ),
       ]);
     });
-    await into(appSettings).insert(const AppSettingsCompanion());
+    await into(appPreferences).insert(const AppPreferencesCompanion());
   }
 }
 

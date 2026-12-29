@@ -16,29 +16,30 @@ final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
   return FinanceRepository(ref.watch(databaseProvider));
 });
 
-final settingsProvider = StreamProvider<AppSettingsRecord>((ref) {
-  return ref.watch(financeRepositoryProvider).watchSettings();
+final preferencesProvider = StreamProvider<AppPreferencesRecord>((ref) {
+  return ref.watch(financeRepositoryProvider).watchPreferences();
 });
 
 final categoriesProvider = StreamProvider<List<CategoryRecord>>((ref) {
   return ref.watch(financeRepositoryProvider).watchCategories();
 });
 
-final transactionsProvider =
-    StreamProvider<List<TransactionWithCategory>>((ref) {
+final transactionsProvider = StreamProvider<List<TransactionWithCategory>>((
+  ref,
+) {
   return ref.watch(financeRepositoryProvider).watchTransactions();
 });
 
 /// Gabungan seluruh data yang dibutuhkan halaman utama.
 final financeDataProvider = Provider<AsyncValue<FinanceData>>((ref) {
-  final settings = ref.watch(settingsProvider);
+  final preferences = ref.watch(preferencesProvider);
   final categories = ref.watch(categoriesProvider);
   final transactions = ref.watch(transactionsProvider);
 
-  if (settings.hasError) {
+  if (preferences.hasError) {
     return AsyncError<FinanceData>(
-      settings.error!,
-      settings.stackTrace ?? StackTrace.empty,
+      preferences.error!,
+      preferences.stackTrace ?? StackTrace.empty,
     );
   }
   if (categories.hasError) {
@@ -53,10 +54,10 @@ final financeDataProvider = Provider<AsyncValue<FinanceData>>((ref) {
       transactions.stackTrace ?? StackTrace.empty,
     );
   }
-  if (settings.hasValue && categories.hasValue && transactions.hasValue) {
+  if (preferences.hasValue && categories.hasValue && transactions.hasValue) {
     return AsyncData(
       FinanceData(
-        settings: settings.requireValue,
+        preferences: preferences.requireValue,
         categories: categories.requireValue,
         transactions: transactions.requireValue,
       ),
@@ -67,7 +68,7 @@ final financeDataProvider = Provider<AsyncValue<FinanceData>>((ref) {
 
 /// Memuat ulang seluruh stream data keuangan.
 void refreshFinanceData(WidgetRef ref) {
-  ref.invalidate(settingsProvider);
+  ref.invalidate(preferencesProvider);
   ref.invalidate(categoriesProvider);
   ref.invalidate(transactionsProvider);
 }
@@ -82,8 +83,9 @@ class AppTabNotifier extends Notifier<int> {
   }
 }
 
-final selectedTabProvider =
-    NotifierProvider<AppTabNotifier, int>(AppTabNotifier.new);
+final selectedTabProvider = NotifierProvider<AppTabNotifier, int>(
+  AppTabNotifier.new,
+);
 
 /// Indeks tab di halaman Rekap: 0 Bulanan, 1 Grafik.
 class RecapTabNotifier extends Notifier<int> {
@@ -95,8 +97,9 @@ class RecapTabNotifier extends Notifier<int> {
   }
 }
 
-final recapTabProvider =
-    NotifierProvider<RecapTabNotifier, int>(RecapTabNotifier.new);
+final recapTabProvider = NotifierProvider<RecapTabNotifier, int>(
+  RecapTabNotifier.new,
+);
 
 /// Bulan yang dipilih di halaman Rekap.
 class SelectedMonthNotifier extends Notifier<DateTime> {
@@ -121,8 +124,7 @@ class SelectedMonthNotifier extends Notifier<DateTime> {
   }
 }
 
-final selectedMonthProvider =
-    NotifierProvider<SelectedMonthNotifier, DateTime>(
+final selectedMonthProvider = NotifierProvider<SelectedMonthNotifier, DateTime>(
   SelectedMonthNotifier.new,
 );
 
@@ -176,5 +178,5 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
 
 final historyFilterProvider =
     NotifierProvider<HistoryFilterNotifier, HistoryFilter>(
-  HistoryFilterNotifier.new,
-);
+      HistoryFilterNotifier.new,
+    );

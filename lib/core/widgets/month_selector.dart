@@ -81,7 +81,7 @@ class MonthSelector extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_month_rounded,
                         size: 18,
                         color: AppColors.primary,
@@ -161,7 +161,9 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
 
   bool _isSelected(int month) {
     final selected = widget.selectedMonth;
-    return selected != null && selected.year == _year && selected.month == month;
+    return selected != null &&
+        selected.year == _year &&
+        selected.month == month;
   }
 
   @override
@@ -179,7 +181,10 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Pilih Bulan', style: theme.textTheme.titleLarge),
+                    child: Text(
+                      'Pilih Bulan',
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
                   IconButton(
                     tooltip: 'Tutup',
@@ -203,13 +208,17 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                     child: Text(
                       '$_year',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(fontSize: 17),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 17,
+                      ),
                     ),
                   ),
                   IconButton(
                     key: const ValueKey('picker-next-year'),
                     tooltip: 'Tahun berikutnya',
-                    onPressed: _canGoNext ? () => setState(() => _year++) : null,
+                    onPressed: _canGoNext
+                        ? () => setState(() => _year++)
+                        : null,
                     icon: const Icon(Icons.chevron_right_rounded),
                   ),
                 ],
@@ -229,9 +238,9 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                       label: _monthName(month),
                       selected: _isSelected(month),
                       enabled: !_isDisabled(month),
-                      onTap: () => Navigator.of(context).pop(
-                        MonthPickerResult(DateTime(_year, month)),
-                      ),
+                      onTap: () =>
+                          Navigator.of(context)
+                              .pop(MonthPickerResult(DateTime(_year, month))),
                     ),
                 ],
               ),
@@ -241,7 +250,8 @@ class _MonthPickerDialogState extends State<_MonthPickerDialog> {
                   width: double.infinity,
                   child: OutlinedButton(
                     onPressed: () =>
-                        Navigator.of(context).pop(const MonthPickerResult(null)),
+                        Navigator.of(context)
+                            .pop(const MonthPickerResult(null)),
                     child: Text(widget.clearLabel),
                   ),
                 ),
@@ -291,13 +301,13 @@ class _MonthCell extends StatelessWidget {
     final backgroundColor = selected
         ? AppColors.primary
         : enabled
-            ? AppColors.chipBackground
-            : AppColors.chipBackground.withValues(alpha: 0.45);
+        ? AppColors.chipBackground
+        : AppColors.chipBackground.withValues(alpha: 0.45);
     final textColor = selected
         ? Colors.white
         : enabled
-            ? AppColors.textPrimary
-            : const Color(0xFFB5C0BB);
+        ? AppColors.textPrimary
+        : const Color(0xFFB5C0BB);
 
     return Material(
       color: backgroundColor,
@@ -315,8 +325,8 @@ class _MonthCell extends StatelessWidget {
               fontWeight: selected
                   ? FontWeight.w700
                   : enabled
-                      ? FontWeight.w600
-                      : FontWeight.w400,
+                  ? FontWeight.w600
+                  : FontWeight.w400,
               color: textColor,
             ),
           ),

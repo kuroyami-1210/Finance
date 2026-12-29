@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/month_selector.dart';
 import '../../core/widgets/transaction_tile.dart';
 import '../../domain/finance_calculations.dart';
+import 'transaction_detail_page.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
 import '../../providers/app_providers.dart';
@@ -95,12 +96,8 @@ class _HistoryContent extends ConsumerWidget {
                     ? 'Semua kategori'
                     : 'Kategori: ${selectedCategory?.name ?? 'Terpilih'}',
                 active: filter.categoryId != null,
-                onTap: () => _pickCategory(
-                  context,
-                  ref,
-                  filter.type,
-                  filter.categoryId,
-                ),
+                onTap: () =>
+                    _pickCategory(context, ref, filter.type, filter.categoryId),
               ),
               if (filter.isActive) ...[
                 const SizedBox(width: 8),
@@ -160,10 +157,8 @@ class _HistoryContent extends ConsumerWidget {
                   for (var index = 0; index < entry.value.length; index++) ...[
                     TransactionTile(
                       item: entry.value[index],
-                      onTap: () => _openTransaction(
-                        context,
-                        entry.value[index],
-                      ),
+                      onTap: () =>
+                          _openTransaction(context, entry.value[index]),
                     ),
                     if (index != entry.value.length - 1)
                       const Divider(indent: 8, endIndent: 8),
@@ -177,9 +172,12 @@ class _HistoryContent extends ConsumerWidget {
   }
 
   void _openTransaction(BuildContext context, TransactionWithCategory item) {
+    final canModify = canModifyTransaction(item.transaction, DateTime.now());
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TransactionFormPage(initial: item),
+        builder: (_) => canModify
+            ? TransactionFormPage(initial: item)
+            : TransactionDetailPage(item: item),
       ),
     );
   }
@@ -213,7 +211,7 @@ class _HistoryContent extends ConsumerWidget {
       title: 'Jenis Transaksi',
       selected: current,
       options: [
-        const _FilterOption(
+        _FilterOption(
           value: null,
           label: 'Semua jenis',
           leading: _IconBadge(
@@ -261,7 +259,7 @@ class _HistoryContent extends ConsumerWidget {
       title: 'Kategori',
       selected: currentId,
       options: [
-        const _FilterOption(
+        _FilterOption(
           value: null,
           label: 'Semua kategori',
           leading: _IconBadge(
@@ -364,9 +362,9 @@ Future<_Choice<T>?> _showOptionSheet<T>(
                     borderRadius: BorderRadius.circular(14),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => Navigator.of(sheetContext).pop(
-                        _Choice<T>(option.value),
-                      ),
+                      onTap: () =>
+                          Navigator.of(sheetContext)
+                              .pop(_Choice<T>(option.value)),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -388,7 +386,7 @@ Future<_Choice<T>?> _showOptionSheet<T>(
                               ),
                             ),
                             if (option.value == selected)
-                              const Icon(
+                              Icon(
                                 Icons.check_circle_rounded,
                                 size: 20,
                                 color: AppColors.primary,
@@ -425,7 +423,9 @@ class _FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = foreground ?? (active ? AppColors.primaryDark : AppColors.textSecondary);
+    final color =
+        foreground ??
+        (active ? AppColors.primaryDark : AppColors.textSecondary);
     return Material(
       color: active ? AppColors.primarySoft : Colors.white,
       shape: StadiumBorder(
@@ -450,7 +450,8 @@ class _FilterPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: foreground ??
+                  color:
+                      foreground ??
                       (active ? AppColors.primaryDark : AppColors.textPrimary),
                 ),
               ),

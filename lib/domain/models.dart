@@ -14,12 +14,12 @@ class TransactionWithCategory {
 /// Seluruh data keuangan yang dibutuhkan UI.
 class FinanceData {
   const FinanceData({
-    required this.settings,
+    required this.preferences,
     required this.categories,
     required this.transactions,
   });
 
-  final AppSettingsRecord settings;
+  final AppPreferencesRecord preferences;
   final List<CategoryRecord> categories;
   final List<TransactionWithCategory> transactions;
 

@@ -1061,12 +1061,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRecord> {
   }
 }
 
-class $AppSettingsTable extends AppSettings
-    with TableInfo<$AppSettingsTable, AppSettingsRecord> {
+class $AppPreferencesTable extends AppPreferences
+    with TableInfo<$AppPreferencesTable, AppPreferencesRecord> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  $AppPreferencesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1077,28 +1077,40 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _initialBalanceMeta = const VerificationMeta(
-    'initialBalance',
+  static const VerificationMeta _languageCodeMeta = const VerificationMeta(
+    'languageCode',
   );
   @override
-  late final GeneratedColumn<int> initialBalance = GeneratedColumn<int>(
-    'initial_balance',
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+    'language_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('id'),
+  );
+  static const VerificationMeta _themeSeedMeta = const VerificationMeta(
+    'themeSeed',
+  );
+  @override
+  late final GeneratedColumn<int> themeSeed = GeneratedColumn<int>(
+    'theme_seed',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0xFF0E6F5C),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, initialBalance];
+  List<GeneratedColumn> get $columns => [id, languageCode, themeSeed];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'app_settings';
+  static const String $name = 'app_preferences';
   @override
   VerificationContext validateIntegrity(
-    Insertable<AppSettingsRecord> instance, {
+    Insertable<AppPreferencesRecord> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1106,13 +1118,19 @@ class $AppSettingsTable extends AppSettings
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('initial_balance')) {
+    if (data.containsKey('language_code')) {
       context.handle(
-        _initialBalanceMeta,
-        initialBalance.isAcceptableOrUnknown(
-          data['initial_balance']!,
-          _initialBalanceMeta,
+        _languageCodeMeta,
+        languageCode.isAcceptableOrUnknown(
+          data['language_code']!,
+          _languageCodeMeta,
         ),
+      );
+    }
+    if (data.containsKey('theme_seed')) {
+      context.handle(
+        _themeSeedMeta,
+        themeSeed.isAcceptableOrUnknown(data['theme_seed']!, _themeSeedMeta),
       );
     }
     return context;
@@ -1121,54 +1139,66 @@ class $AppSettingsTable extends AppSettings
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  AppSettingsRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+  AppPreferencesRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AppSettingsRecord(
+    return AppPreferencesRecord(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      initialBalance: attachedDatabase.typeMapping.read(
+      languageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language_code'],
+      )!,
+      themeSeed: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}initial_balance'],
+        data['${effectivePrefix}theme_seed'],
       )!,
     );
   }
 
   @override
-  $AppSettingsTable createAlias(String alias) {
-    return $AppSettingsTable(attachedDatabase, alias);
+  $AppPreferencesTable createAlias(String alias) {
+    return $AppPreferencesTable(attachedDatabase, alias);
   }
 }
 
-class AppSettingsRecord extends DataClass
-    implements Insertable<AppSettingsRecord> {
+class AppPreferencesRecord extends DataClass
+    implements Insertable<AppPreferencesRecord> {
   final int id;
-  final int initialBalance;
-  const AppSettingsRecord({required this.id, required this.initialBalance});
+  final String languageCode;
+  final int themeSeed;
+  const AppPreferencesRecord({
+    required this.id,
+    required this.languageCode,
+    required this.themeSeed,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['initial_balance'] = Variable<int>(initialBalance);
+    map['language_code'] = Variable<String>(languageCode);
+    map['theme_seed'] = Variable<int>(themeSeed);
     return map;
   }
 
-  AppSettingsCompanion toCompanion(bool nullToAbsent) {
-    return AppSettingsCompanion(
+  AppPreferencesCompanion toCompanion(bool nullToAbsent) {
+    return AppPreferencesCompanion(
       id: Value(id),
-      initialBalance: Value(initialBalance),
+      languageCode: Value(languageCode),
+      themeSeed: Value(themeSeed),
     );
   }
 
-  factory AppSettingsRecord.fromJson(
+  factory AppPreferencesRecord.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AppSettingsRecord(
+    return AppPreferencesRecord(
       id: serializer.fromJson<int>(json['id']),
-      initialBalance: serializer.fromJson<int>(json['initialBalance']),
+      languageCode: serializer.fromJson<String>(json['languageCode']),
+      themeSeed: serializer.fromJson<int>(json['themeSeed']),
     );
   }
   @override
@@ -1176,68 +1206,86 @@ class AppSettingsRecord extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'initialBalance': serializer.toJson<int>(initialBalance),
+      'languageCode': serializer.toJson<String>(languageCode),
+      'themeSeed': serializer.toJson<int>(themeSeed),
     };
   }
 
-  AppSettingsRecord copyWith({int? id, int? initialBalance}) =>
-      AppSettingsRecord(
-        id: id ?? this.id,
-        initialBalance: initialBalance ?? this.initialBalance,
-      );
-  AppSettingsRecord copyWithCompanion(AppSettingsCompanion data) {
-    return AppSettingsRecord(
+  AppPreferencesRecord copyWith({
+    int? id,
+    String? languageCode,
+    int? themeSeed,
+  }) => AppPreferencesRecord(
+    id: id ?? this.id,
+    languageCode: languageCode ?? this.languageCode,
+    themeSeed: themeSeed ?? this.themeSeed,
+  );
+  AppPreferencesRecord copyWithCompanion(AppPreferencesCompanion data) {
+    return AppPreferencesRecord(
       id: data.id.present ? data.id.value : this.id,
-      initialBalance: data.initialBalance.present
-          ? data.initialBalance.value
-          : this.initialBalance,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      themeSeed: data.themeSeed.present ? data.themeSeed.value : this.themeSeed,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('AppSettingsRecord(')
+    return (StringBuffer('AppPreferencesRecord(')
           ..write('id: $id, ')
-          ..write('initialBalance: $initialBalance')
+          ..write('languageCode: $languageCode, ')
+          ..write('themeSeed: $themeSeed')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, initialBalance);
+  int get hashCode => Object.hash(id, languageCode, themeSeed);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is AppSettingsRecord &&
+      (other is AppPreferencesRecord &&
           other.id == this.id &&
-          other.initialBalance == this.initialBalance);
+          other.languageCode == this.languageCode &&
+          other.themeSeed == this.themeSeed);
 }
 
-class AppSettingsCompanion extends UpdateCompanion<AppSettingsRecord> {
+class AppPreferencesCompanion extends UpdateCompanion<AppPreferencesRecord> {
   final Value<int> id;
-  final Value<int> initialBalance;
-  const AppSettingsCompanion({
+  final Value<String> languageCode;
+  final Value<int> themeSeed;
+  const AppPreferencesCompanion({
     this.id = const Value.absent(),
-    this.initialBalance = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.themeSeed = const Value.absent(),
   });
-  AppSettingsCompanion.insert({
+  AppPreferencesCompanion.insert({
     this.id = const Value.absent(),
-    this.initialBalance = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.themeSeed = const Value.absent(),
   });
-  static Insertable<AppSettingsRecord> custom({
+  static Insertable<AppPreferencesRecord> custom({
     Expression<int>? id,
-    Expression<int>? initialBalance,
+    Expression<String>? languageCode,
+    Expression<int>? themeSeed,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (initialBalance != null) 'initial_balance': initialBalance,
+      if (languageCode != null) 'language_code': languageCode,
+      if (themeSeed != null) 'theme_seed': themeSeed,
     });
   }
 
-  AppSettingsCompanion copyWith({Value<int>? id, Value<int>? initialBalance}) {
-    return AppSettingsCompanion(
+  AppPreferencesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? languageCode,
+    Value<int>? themeSeed,
+  }) {
+    return AppPreferencesCompanion(
       id: id ?? this.id,
-      initialBalance: initialBalance ?? this.initialBalance,
+      languageCode: languageCode ?? this.languageCode,
+      themeSeed: themeSeed ?? this.themeSeed,
     );
   }
 
@@ -1247,17 +1295,21 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRecord> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (initialBalance.present) {
-      map['initial_balance'] = Variable<int>(initialBalance.value);
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (themeSeed.present) {
+      map['theme_seed'] = Variable<int>(themeSeed.value);
     }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('AppSettingsCompanion(')
+    return (StringBuffer('AppPreferencesCompanion(')
           ..write('id: $id, ')
-          ..write('initialBalance: $initialBalance')
+          ..write('languageCode: $languageCode, ')
+          ..write('themeSeed: $themeSeed')
           ..write(')'))
         .toString();
   }
@@ -1268,7 +1320,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
-  late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1276,7 +1328,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     categories,
     transactions,
-    appSettings,
+    appPreferences,
   ];
 }
 
@@ -2023,14 +2075,22 @@ typedef $$TransactionsTableProcessedTableManager =
       TransactionRecord,
       PrefetchHooks Function({bool categoryId})
     >;
-typedef $$AppSettingsTableCreateCompanionBuilder =
-    AppSettingsCompanion Function({Value<int> id, Value<int> initialBalance});
-typedef $$AppSettingsTableUpdateCompanionBuilder =
-    AppSettingsCompanion Function({Value<int> id, Value<int> initialBalance});
+typedef $$AppPreferencesTableCreateCompanionBuilder =
+    AppPreferencesCompanion Function({
+      Value<int> id,
+      Value<String> languageCode,
+      Value<int> themeSeed,
+    });
+typedef $$AppPreferencesTableUpdateCompanionBuilder =
+    AppPreferencesCompanion Function({
+      Value<int> id,
+      Value<String> languageCode,
+      Value<int> themeSeed,
+    });
 
-class $$AppSettingsTableFilterComposer
-    extends Composer<_$AppDatabase, $AppSettingsTable> {
-  $$AppSettingsTableFilterComposer({
+class $$AppPreferencesTableFilterComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2042,15 +2102,20 @@ class $$AppSettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get initialBalance => $composableBuilder(
-    column: $table.initialBalance,
+  ColumnFilters<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get themeSeed => $composableBuilder(
+    column: $table.themeSeed,
     builder: (column) => ColumnFilters(column),
   );
 }
 
-class $$AppSettingsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AppSettingsTable> {
-  $$AppSettingsTableOrderingComposer({
+class $$AppPreferencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2062,15 +2127,20 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get initialBalance => $composableBuilder(
-    column: $table.initialBalance,
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get themeSeed => $composableBuilder(
+    column: $table.themeSeed,
     builder: (column) => ColumnOrderings(column),
   );
 }
 
-class $$AppSettingsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AppSettingsTable> {
-  $$AppSettingsTableAnnotationComposer({
+class $$AppPreferencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppPreferencesTable> {
+  $$AppPreferencesTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2080,61 +2150,80 @@ class $$AppSettingsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<int> get initialBalance => $composableBuilder(
-    column: $table.initialBalance,
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get themeSeed =>
+      $composableBuilder(column: $table.themeSeed, builder: (column) => column);
 }
 
-class $$AppSettingsTableTableManager
+class $$AppPreferencesTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $AppSettingsTable,
-          AppSettingsRecord,
-          $$AppSettingsTableFilterComposer,
-          $$AppSettingsTableOrderingComposer,
-          $$AppSettingsTableAnnotationComposer,
-          $$AppSettingsTableCreateCompanionBuilder,
-          $$AppSettingsTableUpdateCompanionBuilder,
+          $AppPreferencesTable,
+          AppPreferencesRecord,
+          $$AppPreferencesTableFilterComposer,
+          $$AppPreferencesTableOrderingComposer,
+          $$AppPreferencesTableAnnotationComposer,
+          $$AppPreferencesTableCreateCompanionBuilder,
+          $$AppPreferencesTableUpdateCompanionBuilder,
           (
-            AppSettingsRecord,
-            BaseReferences<_$AppDatabase, $AppSettingsTable, AppSettingsRecord>,
+            AppPreferencesRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $AppPreferencesTable,
+              AppPreferencesRecord
+            >,
           ),
-          AppSettingsRecord,
+          AppPreferencesRecord,
           PrefetchHooks Function()
         > {
-  $$AppSettingsTableTableManager(_$AppDatabase db, $AppSettingsTable table)
-    : super(
+  $$AppPreferencesTableTableManager(
+    _$AppDatabase db,
+    $AppPreferencesTable table,
+  ) : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$AppSettingsTableFilterComposer($db: db, $table: table),
+              $$AppPreferencesTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$AppSettingsTableOrderingComposer($db: db, $table: table),
+              $$AppPreferencesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$AppSettingsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> initialBalance = const Value.absent(),
-          }) => AppSettingsCompanion(id: id, initialBalance: initialBalance),
+              $$AppPreferencesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> languageCode = const Value.absent(),
+                Value<int> themeSeed = const Value.absent(),
+              }) => AppPreferencesCompanion(
+                id: id,
+                languageCode: languageCode,
+                themeSeed: themeSeed,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<int> initialBalance = const Value.absent(),
-              }) => AppSettingsCompanion.insert(
+                Value<String> languageCode = const Value.absent(),
+                Value<int> themeSeed = const Value.absent(),
+              }) => AppPreferencesCompanion.insert(
                 id: id,
-                initialBalance: initialBalance,
+                languageCode: languageCode,
+                themeSeed: themeSeed,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$AppSettingsTable, AppSettingsRecord>(table),
+                  e.readTable<$AppPreferencesTable, AppPreferencesRecord>(
+                    table,
+                  ),
                   BaseReferences<
                     _$AppDatabase,
-                    $AppSettingsTable,
-                    AppSettingsRecord
+                    $AppPreferencesTable,
+                    AppPreferencesRecord
                   >(db, table, e),
                 ),
               )
@@ -2144,21 +2233,25 @@ class $$AppSettingsTableTableManager
       );
 }
 
-typedef $$AppSettingsTableProcessedTableManager =
+typedef $$AppPreferencesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $AppSettingsTable,
-      AppSettingsRecord,
-      $$AppSettingsTableFilterComposer,
-      $$AppSettingsTableOrderingComposer,
-      $$AppSettingsTableAnnotationComposer,
-      $$AppSettingsTableCreateCompanionBuilder,
-      $$AppSettingsTableUpdateCompanionBuilder,
+      $AppPreferencesTable,
+      AppPreferencesRecord,
+      $$AppPreferencesTableFilterComposer,
+      $$AppPreferencesTableOrderingComposer,
+      $$AppPreferencesTableAnnotationComposer,
+      $$AppPreferencesTableCreateCompanionBuilder,
+      $$AppPreferencesTableUpdateCompanionBuilder,
       (
-        AppSettingsRecord,
-        BaseReferences<_$AppDatabase, $AppSettingsTable, AppSettingsRecord>,
+        AppPreferencesRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $AppPreferencesTable,
+          AppPreferencesRecord
+        >,
       ),
-      AppSettingsRecord,
+      AppPreferencesRecord,
       PrefetchHooks Function()
     >;
 
@@ -2169,6 +2262,6 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
-  $$AppSettingsTableTableManager get appSettings =>
-      $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$AppPreferencesTableTableManager get appPreferences =>
+      $$AppPreferencesTableTableManager(_db, _db.appPreferences);
 }

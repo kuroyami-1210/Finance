@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/type_toggle.dart';
 import '../../data/database.dart';
+import '../../domain/finance_calculations.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
 import '../../providers/app_providers.dart';
@@ -29,8 +32,14 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   int? _categoryId;
   late DateTime _date;
   bool _saving = false;
+  bool _locked = false;
+  Timer? _lockTimer;
 
   bool get _isEditing => widget.initial != null;
+  bool get _canModify =>
+      !_isEditing ||
+      (!_locked &&
+          canModifyTransaction(widget.initial!.transaction, DateTime.now()));
 
   @override
   void initState() {
@@ -46,10 +55,20 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     _noteController = TextEditingController(
       text: initial?.transaction.note ?? '',
     );
+    if (initial != null) {
+      _lockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        final canModify = canModifyTransaction(
+          initial.transaction,
+          DateTime.now(),
+        );
+        if (!canModify && mounted && !_locked) setState(() => _locked = true);
+      });
+    }
   }
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _amountController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -246,7 +265,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Transaksi' : 'Catat Transaksi'),
         actions: [
-          if (_isEditing)
+          if (_isEditing && _canModify)
             IconButton(
               key: const ValueKey('delete-transaction'),
               tooltip: 'Hapus transaksi',
@@ -265,6 +284,20 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
             children: [
+              if (_isEditing && !_canModify) ...[
+                Container(
+                  key: const ValueKey('transaction-locked-banner'),
+                  padding: const EdgeInsets.all(14),
+                  margin: const EdgeInsets.only(bottom: 18),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Text(
+                    'Transaksi ini sudah lebih dari 10 menit sehingga tidak dapat diubah atau dihapus.',
+                  ),
+                ),
+              ],
               _FieldLabel('Jenis Transaksi'),
               const SizedBox(height: 8),
               TypeToggle(value: _type, onChanged: _onTypeChanged),
@@ -360,7 +393,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
           width: double.infinity,
           child: FilledButton.icon(
             key: const ValueKey('save-transaction'),
-            onPressed: _saving ? null : _save,
+            onPressed: _saving || !_canModify ? null : _save,
             icon: _saving
                 ? const SizedBox(
                     width: 18,
@@ -375,8 +408,8 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
               _saving
                   ? 'Menyimpan...'
                   : _isEditing
-                      ? 'Simpan Perubahan'
-                      : 'Simpan Transaksi',
+                  ? 'Simpan Perubahan'
+                  : 'Simpan Transaksi',
             ),
           ),
         ),
@@ -394,10 +427,8 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-          ),
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -463,8 +494,9 @@ class _CategoryChoice extends StatelessWidget {
     );
   }
 
-  Color archivedColor(CategoryRecord category) =>
-      category.isArchived ? AppColors.textSecondary : Color(category.colorValue);
+  Color archivedColor(CategoryRecord category) => category.isArchived
+      ? AppColors.textSecondary
+      : Color(category.colorValue);
 }
 
 class _NoCategoryNotice extends StatelessWidget {
@@ -543,7 +575,7 @@ class _DateField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_month_rounded,
                 size: 20,
                 color: AppColors.primary,

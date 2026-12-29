@@ -27,22 +27,27 @@ class FakeFinanceRepository implements FinanceRepository {
         ),
       );
     }
-    _settings = const AppSettingsRecord(id: 1, initialBalance: 0);
+    _preferences = const AppPreferencesRecord(
+      id: 1,
+      languageCode: 'id',
+      themeSeed: 0xFF0E6F5C,
+    );
   }
 
-  final _settingsController = StreamController<AppSettingsRecord>.broadcast();
+  final _preferencesController =
+      StreamController<AppPreferencesRecord>.broadcast();
   final _categoriesController =
       StreamController<List<CategoryRecord>>.broadcast();
   final _transactionsController =
       StreamController<List<TransactionWithCategory>>.broadcast();
 
-  late AppSettingsRecord _settings;
+  late AppPreferencesRecord _preferences;
   final List<CategoryRecord> _categories = <CategoryRecord>[];
   final List<TransactionRecord> _transactions = <TransactionRecord>[];
   int _nextCategoryId = 0;
   int _nextTransactionId = 0;
 
-  AppSettingsRecord get settings => _settings;
+  AppPreferencesRecord get preferences => _preferences;
 
   List<CategoryRecord> get categories =>
       List<CategoryRecord>.unmodifiable(_sortedCategories());
@@ -51,9 +56,19 @@ class FakeFinanceRepository implements FinanceRepository {
       List<TransactionWithCategory>.unmodifiable(_joinedTransactions());
 
   @override
-  Stream<AppSettingsRecord> watchSettings() async* {
-    yield _settings;
-    yield* _settingsController.stream;
+  Stream<AppPreferencesRecord> watchPreferences() async* {
+    yield _preferences;
+    yield* _preferencesController.stream;
+  }
+
+  @override
+  Future<void> updatePreferences({String? languageCode, int? themeSeed}) async {
+    _preferences = AppPreferencesRecord(
+      id: 1,
+      languageCode: languageCode ?? _preferences.languageCode,
+      themeSeed: themeSeed ?? _preferences.themeSeed,
+    );
+    _preferencesController.add(_preferences);
   }
 
   @override
@@ -66,12 +81,6 @@ class FakeFinanceRepository implements FinanceRepository {
   Stream<List<TransactionWithCategory>> watchTransactions() async* {
     yield _joinedTransactions();
     yield* _transactionsController.stream;
-  }
-
-  @override
-  Future<void> setInitialBalance(int value) async {
-    _settings = AppSettingsRecord(id: 1, initialBalance: value);
-    _settingsController.add(_settings);
   }
 
   @override
@@ -112,7 +121,10 @@ class FakeFinanceRepository implements FinanceRepository {
     required String note,
   }) async {
     final index = _transactions.indexWhere((item) => item.id == id);
-    if (index < 0) return;
+    if (index < 0 ||
+        !canModifyTransaction(_transactions[index], DateTime.now())) {
+      throw const TransactionLockedException();
+    }
     final existing = _transactions[index];
     final normalizedDate = DateTime(date.year, date.month, date.day);
     _transactions[index] = TransactionRecord(
@@ -131,6 +143,10 @@ class FakeFinanceRepository implements FinanceRepository {
 
   @override
   Future<void> deleteTransaction(int id) async {
+    final existing = _transactions.where((item) => item.id == id).firstOrNull;
+    if (existing == null || !canModifyTransaction(existing, DateTime.now())) {
+      throw const TransactionLockedException();
+    }
     _transactions.removeWhere((item) => item.id == id);
     _emitTransactions();
   }
@@ -207,7 +223,7 @@ class FakeFinanceRepository implements FinanceRepository {
   }
 
   void dispose() {
-    _settingsController.close();
+    _preferencesController.close();
     _categoriesController.close();
     _transactionsController.close();
   }
@@ -243,10 +259,7 @@ class FakeFinanceRepository implements FinanceRepository {
       final category = categoryById[transaction.categoryId];
       if (category == null) continue;
       joined.add(
-        TransactionWithCategory(
-          transaction: transaction,
-          category: category,
-        ),
+        TransactionWithCategory(transaction: transaction, category: category),
       );
     }
     joined.sort((a, b) {

@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/formatters.dart';
+import 'theme_color_dialog.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/category_avatar.dart';
 import '../../core/widgets/data_error_view.dart';
@@ -49,21 +50,22 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _editInitialBalance(int current) async {
-    final value = await showDialog<int>(
-      context: context,
-      builder: (_) => _InitialBalanceDialog(current: current),
-    );
-    if (value == null || !mounted) return;
-
+  Future<void> _setPreferences({String? languageCode, int? themeSeed}) async {
     try {
-      await ref.read(financeRepositoryProvider).setInitialBalance(value);
-      if (!mounted) return;
-      _showMessage('Saldo awal diperbarui.');
+      await ref
+          .read(financeRepositoryProvider)
+          .updatePreferences(languageCode: languageCode, themeSeed: themeSeed);
     } catch (_) {
-      if (!mounted) return;
-      _showMessage('Gagal memperbarui saldo awal. Silakan coba lagi.');
+      if (mounted) _showMessage('Gagal menyimpan preferensi.');
     }
+  }
+
+  Future<void> _chooseCustomTheme(int currentSeed) async {
+    final seed = await showDialog<int>(
+      context: context,
+      builder: (_) => ThemeColorDialog(initialSeed: currentSeed),
+    );
+    if (seed != null) await _setPreferences(themeSeed: seed);
   }
 
   Future<void> _openCategoryForm({CategoryRecord? category}) async {
@@ -136,33 +138,96 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
     final data = widget.data;
-    final categories = [
-      for (final category in data.categories)
-        if (category.type == _categoryType) category,
-    ]..sort((a, b) {
-        if (a.isArchived != b.isArchived) return a.isArchived ? 1 : -1;
-        final byOrder = a.sortOrder.compareTo(b.sortOrder);
-        if (byOrder != 0) return byOrder;
-        return a.id.compareTo(b.id);
-      });
-    final activeCount = categories.where((category) => !category.isArchived).length;
+    final categories =
+        [
+          for (final category in data.categories)
+            if (category.type == _categoryType) category,
+        ]..sort((a, b) {
+          if (a.isArchived != b.isArchived) return a.isArchived ? 1 : -1;
+          final byOrder = a.sortOrder.compareTo(b.sortOrder);
+          if (byOrder != 0) return byOrder;
+          return a.id.compareTo(b.id);
+        });
+    final activeCount = categories
+        .where((category) => !category.isArchived)
+        .length;
     final archivedCount = categories.length - activeCount;
 
     return ListView(
       key: const ValueKey('settings-list'),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
       children: [
-        Text('Pengaturan', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        Text(
-          'Atur saldo awal dan kelola kategori transaksimu.',
-          style: theme.textTheme.bodySmall,
+        Text(strings.settings, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 20),
+        Text(strings.language, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          key: const ValueKey('settings-language'),
+          initialValue: data.preferences.languageCode,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.language_rounded),
+          ),
+          items: [
+            DropdownMenuItem(value: 'id', child: Text(strings.indonesian)),
+            DropdownMenuItem(value: 'en', child: Text(strings.english)),
+          ],
+          onChanged: (value) {
+            if (value != null) _setPreferences(languageCode: value);
+          },
         ),
         const SizedBox(height: 20),
-        _InitialBalanceCard(
-          initialBalance: data.settings.initialBalance,
-          onEdit: () => _editInitialBalance(data.settings.initialBalance),
+        Text(strings.themeColor, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final option in _themeOptions)
+              Tooltip(
+                message: option.label(strings),
+                child: InkWell(
+                  key: ValueKey('theme-${option.key}'),
+                  customBorder: const CircleBorder(),
+                  onTap: () => _setPreferences(themeSeed: option.seed),
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: data.preferences.themeSeed == option.seed
+                            ? theme.colorScheme.onSurface
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(option.seed),
+                        shape: BoxShape.circle,
+                      ),
+                      child: data.preferences.themeSeed == option.seed
+                          ? const Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            OutlinedButton.icon(
+              key: const ValueKey('theme-custom'),
+              onPressed: () => _chooseCustomTheme(data.preferences.themeSeed),
+              icon: const Icon(Icons.colorize_rounded, size: 18),
+              label: Text(strings.custom),
+            ),
+          ],
         ),
         const SizedBox(height: 24),
         Row(
@@ -171,10 +236,10 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Kategori', style: theme.textTheme.titleMedium),
+                  Text(strings.categories, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 2),
                   Text(
-                    'Kelola kategori pemasukan dan pengeluaran.',
+                    strings.manageCategories,
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -241,7 +306,8 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
                 for (var index = 0; index < categories.length; index++) ...[
                   _CategoryRow(
                     category: categories[index],
-                    onEdit: () => _openCategoryForm(category: categories[index]),
+                    onEdit: () =>
+                        _openCategoryForm(category: categories[index]),
                     onArchive: () => _archiveCategory(categories[index]),
                     onRestore: () => _restoreCategory(categories[index]),
                   ),
@@ -257,7 +323,7 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
           bordered: false,
           color: AppColors.primarySoft,
           padding: const EdgeInsets.all(14),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
@@ -285,128 +351,6 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
   }
 }
 
-class _InitialBalanceCard extends StatelessWidget {
-  const _InitialBalanceCard({
-    required this.initialBalance,
-    required this.onEdit,
-  });
-
-  final int initialBalance;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      shadow: false,
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: AppColors.primarySoft,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 21,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Saldo Awal',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        formatRupiah(initialBalance),
-                        key: const ValueKey('settings-initial-balance'),
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                key: const ValueKey('edit-initial-balance'),
-                onPressed: onEdit,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  side: const BorderSide(color: AppColors.border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                icon: const Icon(Icons.edit_rounded, size: 16),
-                label: const Text('Ubah'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F9F7),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 17,
-                  color: AppColors.textSecondary,
-                ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Saldo utama dihitung dari saldo awal + seluruh pemasukan - pengeluaran. '
-                    'Saldo utama tidak dapat diubah langsung.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     required this.category,
@@ -423,7 +367,9 @@ class _CategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final archived = category.isArchived;
-    final titleColor = archived ? AppColors.textSecondary : AppColors.textPrimary;
+    final titleColor = archived
+        ? AppColors.textSecondary
+        : AppColors.textPrimary;
 
     return Row(
       children: [
@@ -543,102 +489,29 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-class _InitialBalanceDialog extends StatefulWidget {
-  const _InitialBalanceDialog({required this.current});
-
-  final int current;
-
-  @override
-  State<_InitialBalanceDialog> createState() => _InitialBalanceDialogState();
+class _ThemeOption {
+  const _ThemeOption(this.key, this.seed, this.label);
+  final String key;
+  final int seed;
+  final String Function(AppStrings) label;
 }
 
-class _InitialBalanceDialogState extends State<_InitialBalanceDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _controller;
+const _themeOptions = <_ThemeOption>[
+  _ThemeOption('green', 0xFF0E6F5C, _greenLabel),
+  _ThemeOption('teal', 0xFF00897B, _tealLabel),
+  _ThemeOption('blue', 0xFF1976D2, _blueLabel),
+  _ThemeOption('indigo', 0xFF3F51B5, _indigoLabel),
+  _ThemeOption('purple', 0xFF7E57C2, _purpleLabel),
+  _ThemeOption('pink', 0xFFD81B60, _pinkLabel),
+  _ThemeOption('red', 0xFFD84343, _redLabel),
+  _ThemeOption('orange', 0xFFEF6C00, _orangeLabel),
+];
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(
-      text: widget.current == 0 ? '' : formatThousands(widget.current),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  String? _validate(String? value) {
-    final text = value?.trim() ?? '';
-    if (text.isEmpty) return 'Saldo awal wajib diisi.';
-    return null;
-  }
-
-  void _submit() {
-    final form = _formKey.currentState;
-    if (form == null || !form.validate()) return;
-    Navigator.of(context).pop(parseRupiahInput(_controller.text));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Ubah Saldo Awal'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Masukkan saldo awal sebelum transaksi pertama dicatat.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              key: const ValueKey('initial-balance-field'),
-              controller: _controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              inputFormatters: const [RupiahInputFormatter()],
-              validator: _validate,
-              onFieldSubmitted: (_) => _submit(),
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryDark,
-              ),
-              decoration: const InputDecoration(
-                prefixText: 'Rp ',
-                hintText: '0',
-                prefixStyle: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          key: const ValueKey('save-initial-balance'),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-          ),
-          onPressed: _submit,
-          child: const Text('Simpan'),
-        ),
-      ],
-    );
-  }
-}
+String _greenLabel(AppStrings strings) => strings.green;
+String _tealLabel(AppStrings strings) => strings.teal;
+String _blueLabel(AppStrings strings) => strings.blue;
+String _indigoLabel(AppStrings strings) => strings.indigo;
+String _purpleLabel(AppStrings strings) => strings.purple;
+String _pinkLabel(AppStrings strings) => strings.pink;
+String _redLabel(AppStrings strings) => strings.red;
+String _orangeLabel(AppStrings strings) => strings.orange;

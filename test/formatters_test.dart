@@ -88,7 +88,10 @@ void main() {
 
     test('memformat angka menjadi pemisah ribuan', () {
       expect(format('1250000').text, '1.250.000');
-      expect(format('1250000').selection, const TextSelection.collapsed(offset: 9));
+      expect(
+        format('1250000').selection,
+        const TextSelection.collapsed(offset: 9),
+      );
       expect(format('50000').text, '50.000');
       expect(format('0').text, '0');
     });

@@ -4,11 +4,7 @@ import 'package:finance_application/domain/models.dart';
 import 'package:finance_application/domain/transaction_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CategoryRecord _category(
-  int id,
-  String name,
-  TransactionType type,
-) {
+CategoryRecord _category(int id, String name, TransactionType type) {
   return CategoryRecord(
     id: id,
     name: name,
@@ -53,37 +49,109 @@ void main() {
   final bonus = _category(4, 'Bonus', TransactionType.income);
 
   group('calculateBalance', () {
-    test('menghitung saldo awal + pemasukan - pengeluaran', () {
+    test('menghitung pemasukan - pengeluaran', () {
       final transactions = [
-        _tx(1, type: TransactionType.income, amount: 500000, category: salary, date: DateTime(2026, 7, 1)),
-        _tx(2, type: TransactionType.expense, amount: 250000, category: food, date: DateTime(2026, 7, 2)),
-        _tx(3, type: TransactionType.expense, amount: 300000, category: transport, date: DateTime(2026, 7, 3)),
+        _tx(
+          1,
+          type: TransactionType.income,
+          amount: 500000,
+          category: salary,
+          date: DateTime(2026, 7, 1),
+        ),
+        _tx(
+          2,
+          type: TransactionType.expense,
+          amount: 250000,
+          category: food,
+          date: DateTime(2026, 7, 2),
+        ),
+        _tx(
+          3,
+          type: TransactionType.expense,
+          amount: 300000,
+          category: transport,
+          date: DateTime(2026, 7, 3),
+        ),
       ];
-      expect(calculateBalance(1000000, transactions), 950000);
+      expect(calculateBalance(transactions), -50000);
     });
 
     test('saldo bisa menjadi negatif', () {
       final transactions = [
-        _tx(1, type: TransactionType.expense, amount: 5000, category: food, date: DateTime(2026, 7, 1)),
+        _tx(
+          1,
+          type: TransactionType.expense,
+          amount: 5000,
+          category: food,
+          date: DateTime(2026, 7, 1),
+        ),
       ];
-      expect(calculateBalance(0, transactions), -5000);
+      expect(calculateBalance(transactions), -5000);
     });
 
-    test('tanpa transaksi mengembalikan saldo awal', () {
-      expect(calculateBalance(750000, const []), 750000);
+    test('tanpa transaksi saldo nol', () {
+      expect(calculateBalance(const []), 0);
     });
   });
 
   group('rekap bulanan', () {
     final transactions = [
-      _tx(1, type: TransactionType.income, amount: 1000000, category: salary, date: DateTime(2026, 7, 1)),
-      _tx(2, type: TransactionType.expense, amount: 100000, category: food, date: DateTime(2026, 7, 2)),
-      _tx(3, type: TransactionType.expense, amount: 50000, category: food, date: DateTime(2026, 7, 10)),
-      _tx(4, type: TransactionType.expense, amount: 250000, category: transport, date: DateTime(2026, 7, 15)),
-      _tx(5, type: TransactionType.income, amount: 200000, category: bonus, date: DateTime(2026, 7, 20)),
-      _tx(6, type: TransactionType.expense, amount: 100000, category: food, date: DateTime(2026, 6, 5)),
-      _tx(7, type: TransactionType.income, amount: 800000, category: salary, date: DateTime(2026, 6, 1)),
-      _tx(8, type: TransactionType.expense, amount: 999999, category: food, date: DateTime(2026, 5, 1)),
+      _tx(
+        1,
+        type: TransactionType.income,
+        amount: 1000000,
+        category: salary,
+        date: DateTime(2026, 7, 1),
+      ),
+      _tx(
+        2,
+        type: TransactionType.expense,
+        amount: 100000,
+        category: food,
+        date: DateTime(2026, 7, 2),
+      ),
+      _tx(
+        3,
+        type: TransactionType.expense,
+        amount: 50000,
+        category: food,
+        date: DateTime(2026, 7, 10),
+      ),
+      _tx(
+        4,
+        type: TransactionType.expense,
+        amount: 250000,
+        category: transport,
+        date: DateTime(2026, 7, 15),
+      ),
+      _tx(
+        5,
+        type: TransactionType.income,
+        amount: 200000,
+        category: bonus,
+        date: DateTime(2026, 7, 20),
+      ),
+      _tx(
+        6,
+        type: TransactionType.expense,
+        amount: 100000,
+        category: food,
+        date: DateTime(2026, 6, 5),
+      ),
+      _tx(
+        7,
+        type: TransactionType.income,
+        amount: 800000,
+        category: salary,
+        date: DateTime(2026, 6, 1),
+      ),
+      _tx(
+        8,
+        type: TransactionType.expense,
+        amount: 999999,
+        category: food,
+        date: DateTime(2026, 5, 1),
+      ),
     ];
 
     test('total bulan berjalan dan bulan sebelumnya', () {
@@ -170,13 +238,55 @@ void main() {
 
   group('tren bulanan', () {
     final transactions = [
-      _tx(1, type: TransactionType.income, amount: 500000, category: salary, date: DateTime(2025, 12, 10)),
-      _tx(2, type: TransactionType.expense, amount: 200000, category: food, date: DateTime(2026, 1, 10)),
-      _tx(3, type: TransactionType.income, amount: 900000, category: salary, date: DateTime(2026, 3, 10)),
-      _tx(4, type: TransactionType.expense, amount: 300000, category: food, date: DateTime(2026, 3, 11)),
-      _tx(5, type: TransactionType.income, amount: 1000000, category: salary, date: DateTime(2026, 6, 1)),
-      _tx(6, type: TransactionType.expense, amount: 400000, category: food, date: DateTime(2026, 6, 2)),
-      _tx(7, type: TransactionType.expense, amount: 999999, category: food, date: DateTime(2026, 7, 1)),
+      _tx(
+        1,
+        type: TransactionType.income,
+        amount: 500000,
+        category: salary,
+        date: DateTime(2025, 12, 10),
+      ),
+      _tx(
+        2,
+        type: TransactionType.expense,
+        amount: 200000,
+        category: food,
+        date: DateTime(2026, 1, 10),
+      ),
+      _tx(
+        3,
+        type: TransactionType.income,
+        amount: 900000,
+        category: salary,
+        date: DateTime(2026, 3, 10),
+      ),
+      _tx(
+        4,
+        type: TransactionType.expense,
+        amount: 300000,
+        category: food,
+        date: DateTime(2026, 3, 11),
+      ),
+      _tx(
+        5,
+        type: TransactionType.income,
+        amount: 1000000,
+        category: salary,
+        date: DateTime(2026, 6, 1),
+      ),
+      _tx(
+        6,
+        type: TransactionType.expense,
+        amount: 400000,
+        category: food,
+        date: DateTime(2026, 6, 2),
+      ),
+      _tx(
+        7,
+        type: TransactionType.expense,
+        amount: 999999,
+        category: food,
+        date: DateTime(2026, 7, 1),
+      ),
     ];
 
     test('enam bulan berakhir di bulan terpilih', () {
@@ -213,11 +323,41 @@ void main() {
   group('arus kas harian', () {
     test('menjumlahkan pemasukan dan pengeluaran per hari', () {
       final transactions = [
-        _tx(1, type: TransactionType.income, amount: 1000000, category: salary, date: DateTime(2026, 7, 2)),
-        _tx(2, type: TransactionType.expense, amount: 100000, category: food, date: DateTime(2026, 7, 2)),
-        _tx(3, type: TransactionType.expense, amount: 50000, category: food, date: DateTime(2026, 7, 15)),
-        _tx(4, type: TransactionType.expense, amount: 50000, category: food, date: DateTime(2026, 7, 15)),
-        _tx(5, type: TransactionType.income, amount: 9000000, category: salary, date: DateTime(2026, 6, 30)),
+        _tx(
+          1,
+          type: TransactionType.income,
+          amount: 1000000,
+          category: salary,
+          date: DateTime(2026, 7, 2),
+        ),
+        _tx(
+          2,
+          type: TransactionType.expense,
+          amount: 100000,
+          category: food,
+          date: DateTime(2026, 7, 2),
+        ),
+        _tx(
+          3,
+          type: TransactionType.expense,
+          amount: 50000,
+          category: food,
+          date: DateTime(2026, 7, 15),
+        ),
+        _tx(
+          4,
+          type: TransactionType.expense,
+          amount: 50000,
+          category: food,
+          date: DateTime(2026, 7, 15),
+        ),
+        _tx(
+          5,
+          type: TransactionType.income,
+          amount: 9000000,
+          category: salary,
+          date: DateTime(2026, 6, 30),
+        ),
       ];
       final points = buildDailyCashflow(transactions, DateTime(2026, 7));
       expect(points.length, 31);
@@ -242,11 +382,46 @@ void main() {
 
   group('filter dan pengelompokan riwayat', () {
     final transactions = [
-      _tx(1, type: TransactionType.income, amount: 1000000, category: salary, date: DateTime(2026, 7, 1), note: 'Gaji Juli'),
-      _tx(2, type: TransactionType.expense, amount: 50000, category: food, date: DateTime(2026, 7, 2), note: 'Makan siang'),
-      _tx(3, type: TransactionType.expense, amount: 20000, category: transport, date: DateTime(2026, 7, 2), note: 'Ojek'),
-      _tx(4, type: TransactionType.expense, amount: 75000, category: food, date: DateTime(2026, 7, 3), note: 'Makan malam'),
-      _tx(5, type: TransactionType.expense, amount: 100000, category: food, date: DateTime(2026, 6, 20), note: 'Makan Juni'),
+      _tx(
+        1,
+        type: TransactionType.income,
+        amount: 1000000,
+        category: salary,
+        date: DateTime(2026, 7, 1),
+        note: 'Gaji Juli',
+      ),
+      _tx(
+        2,
+        type: TransactionType.expense,
+        amount: 50000,
+        category: food,
+        date: DateTime(2026, 7, 2),
+        note: 'Makan siang',
+      ),
+      _tx(
+        3,
+        type: TransactionType.expense,
+        amount: 20000,
+        category: transport,
+        date: DateTime(2026, 7, 2),
+        note: 'Ojek',
+      ),
+      _tx(
+        4,
+        type: TransactionType.expense,
+        amount: 75000,
+        category: food,
+        date: DateTime(2026, 7, 3),
+        note: 'Makan malam',
+      ),
+      _tx(
+        5,
+        type: TransactionType.expense,
+        amount: 100000,
+        category: food,
+        date: DateTime(2026, 6, 20),
+        note: 'Makan Juni',
+      ),
     ];
 
     test('filter bulan, jenis, dan kategori dapat digabung', () {
@@ -256,13 +431,17 @@ void main() {
         4,
       );
       expect(
-        filterTransactions(transactions, type: TransactionType.income)
-            .map((item) => item.transaction.note),
+        filterTransactions(
+          transactions,
+          type: TransactionType.income,
+        ).map((item) => item.transaction.note),
         ['Gaji Juli'],
       );
       expect(
-        filterTransactions(transactions, categoryId: food.id)
-            .map((item) => item.transaction.note),
+        filterTransactions(
+          transactions,
+          categoryId: food.id,
+        ).map((item) => item.transaction.note),
         ['Makan siang', 'Makan malam', 'Makan Juni'],
       );
       expect(
@@ -285,10 +464,10 @@ void main() {
         '2026-06-20',
       ]);
       expect(grouped['2026-07-02']!.length, 2);
-      expect(
-        grouped['2026-07-02']!.map((item) => item.transaction.note),
-        ['Makan siang', 'Ojek'],
-      );
+      expect(grouped['2026-07-02']!.map((item) => item.transaction.note), [
+        'Makan siang',
+        'Ojek',
+      ]);
     });
   });
 

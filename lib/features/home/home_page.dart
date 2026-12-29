@@ -10,6 +10,7 @@ import '../../core/widgets/transaction_tile.dart';
 import '../../domain/finance_calculations.dart';
 import '../../domain/models.dart';
 import '../../providers/app_providers.dart';
+import '../transactions/transaction_detail_page.dart';
 import '../transactions/transaction_form_page.dart';
 
 class HomePage extends ConsumerWidget {
@@ -39,10 +40,7 @@ class _HomeContent extends ConsumerWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
     final currentMonth = monthStart(now);
-    final balance = calculateBalance(
-      data.settings.initialBalance,
-      data.transactions,
-    );
+    final balance = calculateBalance(data.transactions);
     final totals = totalsForMonth(data.transactions, currentMonth);
     final recent = data.transactions.take(5).toList();
 
@@ -63,15 +61,9 @@ class _HomeContent extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Keuangan Saya',
-                    style: theme.textTheme.headlineSmall,
-                  ),
+                  Text('Keuangan Saya', style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 4),
-                  Text(
-                    formatFullDate(now),
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(formatFullDate(now), style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -85,7 +77,7 @@ class _HomeContent extends ConsumerWidget {
                 border: Border.all(color: AppColors.border),
               ),
               alignment: Alignment.center,
-              child: const Icon(
+              child: Icon(
                 Icons.savings_rounded,
                 color: AppColors.primary,
                 size: 24,
@@ -94,10 +86,7 @@ class _HomeContent extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        _BalanceCard(
-          balance: balance,
-          initialBalance: data.settings.initialBalance,
-        ),
+        _BalanceCard(balance: balance),
         const SizedBox(height: 14),
         IntrinsicHeight(
           child: Row(
@@ -129,7 +118,10 @@ class _HomeContent extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Transaksi Terbaru', style: theme.textTheme.titleMedium),
+              child: Text(
+                'Transaksi Terbaru',
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             TextButton(
               key: const ValueKey('home-see-all'),
@@ -158,8 +150,7 @@ class _HomeContent extends ConsumerWidget {
             child: EmptyState(
               icon: Icons.receipt_long_outlined,
               title: 'Belum ada transaksi',
-              message:
-                  'Tekan tombol Catat untuk menambahkan pemasukan atau pengeluaran pertamamu.',
+              message: 'Tekan tombol Catat untuk menambahkan pemasukan atau pengeluaran pertamamu.',
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 24),
             ),
           )
@@ -195,7 +186,7 @@ class _HomeContent extends ConsumerWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.accentSoft,
                       shape: BoxShape.circle,
                     ),
@@ -270,19 +261,21 @@ class _HomeContent extends ConsumerWidget {
   }
 
   void _openTransaction(BuildContext context, TransactionWithCategory item) {
+    final canModify = canModifyTransaction(item.transaction, DateTime.now());
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TransactionFormPage(initial: item),
+        builder: (_) => canModify
+            ? TransactionFormPage(initial: item)
+            : TransactionDetailPage(item: item),
       ),
     );
   }
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance, required this.initialBalance});
+  const _BalanceCard({required this.balance});
 
   final int balance;
-  final int initialBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -356,15 +349,6 @@ class _BalanceCard extends StatelessWidget {
                           height: 1.1,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Saldo awal ${formatRupiah(initialBalance)} + seluruh pemasukan - pengeluaran',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.74),
-                      fontSize: 12.5,
-                      height: 1.35,
                     ),
                   ),
                 ],

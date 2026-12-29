@@ -5,13 +5,13 @@ Semua data disimpan secara lokal di perangkat menggunakan SQLite (Drift).
 
 ## Fitur
 
-- **Saldo utama** yang dihitung otomatis dari `saldo awal + total pemasukan - total pengeluaran`.
-- **CRUD transaksi** pemasukan dan pengeluaran: jenis, nominal, kategori, tanggal, dan catatan.
+- **Saldo utama** dihitung otomatis dari `total pemasukan - total pengeluaran`; kartu saldo hanya menampilkan label dan nominal.
+- **Transaksi** pemasukan dan pengeluaran: jenis, nominal, kategori, tanggal, dan catatan. Edit/hapus tersedia selama 10 menit sejak transaksi dicatat.
 - **Beranda**: kartu saldo utama, ringkasan bulan ini, transaksi terbaru, dan kartu menuju rekap bulanan.
 - **Riwayat**: transaksi dikelompokkan per tanggal dengan filter bulan, jenis, dan kategori.
 - **Rekap Bulanan**: total pemasukan, pengeluaran, selisih, perbandingan dengan bulan sebelumnya, serta rincian per kategori.
 - **Rekap Grafik**: tren bulanan (3/6/12 bulan), komposisi kategori (donat interaktif), dan arus kas harian.
-- **Pengaturan**: ubah saldo awal serta kelola kategori (tambah, ubah nama/ikon/warna, arsipkan, dan pulihkan).
+- **Pengaturan**: pilih Bahasa Indonesia atau English, tema dari 8 warna atau warna kustom, serta kelola kategori. Pemilih ikon kategori menampilkan ikon saja dan mencakup opsi transfer, top up, bank, dompet digital, QRIS, dan lainnya.
 - 12 kategori bawaan (8 pengeluaran dan 4 pemasukan) sudah tersedia saat pertama kali digunakan.
 
 ## Menjalankan
