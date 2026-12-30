@@ -16,52 +16,64 @@ class TransactionTile extends StatelessWidget {
     required this.item,
     this.onTap,
     this.showDate = false,
+    this.hideAmount = false,
   });
 
   final TransactionWithCategory item;
   final VoidCallback? onTap;
   final bool showDate;
+  final bool hideAmount;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tx = item.transaction;
     final isIncome = tx.type == TransactionType.income;
+    final strings = AppStrings.of(context);
     final categoryName = categoryDisplayName(
       item.category.name,
       item.category.iconKey,
-      AppStrings.of(context),
+      strings,
     );
     final note = tx.note.trim();
     final hasNote = note.isNotEmpty;
     final isTransfer = tx.kind != TransactionKind.regular;
     final title = isTransfer
-        ? tx.kind.label
+        ? (tx.kind == TransactionKind.cashWithdrawal
+              ? strings.transactionKindCashWithdrawal
+              : strings.transactionKindTopUp)
         : hasNote
         ? note
         : categoryName;
     final subtitleParts = <String>[
       if (isTransfer)
         tx.kind == TransactionKind.cashWithdrawal
-            ? 'Saldo → Cash'
-            : 'Cash → Saldo'
+            ? strings.transferDirectionCashWithdrawal
+            : strings.transferDirectionTopUp
       else ...[
         if (hasNote) categoryName,
-        tx.wallet.label,
+        tx.wallet == Wallet.cash ? strings.walletCash : strings.walletBalance,
       ],
-      if (isTransfer && tx.adminFee > 0) 'Admin ${formatRupiah(tx.adminFee)}',
-      if (showDate) formatShortDate(tx.date),
+      if (isTransfer && !hideAmount && tx.adminFee > 0)
+        '${strings.adminFee} ${formatRupiah(tx.adminFee)}',
     ];
-    final accent = isIncome ? AppColors.income : AppColors.expense;
+    final accent = isTransfer
+        ? AppColors.primaryDark
+        : isIncome
+        ? AppColors.income
+        : AppColors.expense;
 
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          padding: EdgeInsets.symmetric(
+            horizontal: showDate ? 14 : 6,
+            vertical: 12,
+          ),
           child: Row(
             children: [
               CategoryAvatar(
@@ -78,7 +90,7 @@ class TransactionTile extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -86,7 +98,7 @@ class TransactionTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitleParts.join(' · '),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontSize: 12,
@@ -99,21 +111,39 @@ class TransactionTile extends StatelessWidget {
               const SizedBox(width: 10),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 132),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '${isTransfer
-                        ? ''
-                        : isIncome
-                        ? '+'
-                        : '-'}${formatRupiah(tx.amount)}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14.5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        hideAmount
+                            ? '••••••'
+                            : '${isTransfer
+                                  ? ''
+                                  : isIncome
+                                  ? '+'
+                                  : '-'}${formatRupiah(tx.amount)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: showDate && !isIncome && !isTransfer
+                              ? AppColors.textPrimary
+                              : accent,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (showDate) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        formatShortDate(tx.date),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],

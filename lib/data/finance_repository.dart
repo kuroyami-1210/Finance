@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../core/theme/defaults.dart';
 import '../domain/finance_calculations.dart';
 import '../domain/models.dart';
 import '../domain/transaction_type.dart';
@@ -45,7 +46,7 @@ class FinanceRepository {
             AppPreferencesCompanion.insert(
               id: const Value(1),
               languageCode: Value(languageCode ?? 'id'),
-              themeSeed: Value(themeSeed ?? 0xFF0E6F5C),
+              themeSeed: Value(themeSeed ?? defaultThemeSeed),
             ),
           );
     }

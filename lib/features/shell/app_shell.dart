@@ -8,7 +8,6 @@ import '../home/home_page.dart';
 import '../recap/recap_page.dart';
 import '../settings/settings_page.dart';
 import '../transactions/history_page.dart';
-import '../transactions/transaction_form_page.dart';
 
 /// Kerangka utama dengan navigasi bawah empat menu.
 class AppShell extends ConsumerWidget {
@@ -28,20 +27,6 @@ class AppShell extends ConsumerWidget {
 
     return Scaffold(
       body: IndexedStack(index: selectedTab, children: _pages),
-      floatingActionButton: selectedTab == 0
-          ? FloatingActionButton.extended(
-              key: const ValueKey('home-add-transaction'),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TransactionFormPage(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.add_rounded),
-              label: Text(strings.isEnglish ? strings.add : 'Catat'),
-            )
-          : null,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -49,8 +34,10 @@ class AppShell extends ConsumerWidget {
         ),
         child: NavigationBar(
           selectedIndex: selectedTab,
-          onDestinationSelected: (index) =>
-              ref.read(selectedTabProvider.notifier).select(index),
+          onDestinationSelected: (index) {
+            FocusScope.of(context).unfocus();
+            ref.read(selectedTabProvider.notifier).select(index);
+          },
           destinations: [
             NavigationDestination(
               key: ValueKey('nav-home'),

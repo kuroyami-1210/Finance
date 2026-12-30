@@ -52,7 +52,7 @@ void main() {
     final preferences = await repository.watchPreferences().first;
     expect(preferences.id, 1);
     expect(preferences.languageCode, 'id');
-    expect(preferences.themeSeed, 0xFF0E6F5C);
+    expect(preferences.themeSeed, 0xFF5145E5);
   });
 
   test('preferensi bahasa dan tema dapat diperbarui', () async {

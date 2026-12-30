@@ -12,7 +12,7 @@ class AppCard extends StatelessWidget {
     this.gradient,
     this.borderRadius,
     this.onTap,
-    this.bordered = true,
+    this.bordered = false,
     this.shadow = true,
   });
 
@@ -27,7 +27,7 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? BorderRadius.circular(24);
+    final radius = borderRadius ?? BorderRadius.circular(20);
     final decoration = BoxDecoration(
       color: gradient == null ? (color ?? AppColors.surface) : null,
       gradient: gradient,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/categories/category_visuals.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -11,10 +12,10 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/month_selector.dart';
 import '../../core/widgets/transaction_tile.dart';
 import '../../domain/finance_calculations.dart';
-import 'transaction_detail_page.dart';
 import '../../domain/models.dart';
 import '../../domain/transaction_type.dart';
 import '../../providers/app_providers.dart';
+import 'transaction_detail_page.dart';
 import 'transaction_form_page.dart';
 
 class HistoryPage extends ConsumerWidget {
@@ -34,13 +35,35 @@ class HistoryPage extends ConsumerWidget {
   }
 }
 
-class _HistoryContent extends ConsumerWidget {
+class _HistoryContent extends ConsumerStatefulWidget {
   const _HistoryContent({required this.data});
 
   final FinanceData data;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HistoryContent> createState() => _HistoryContentState();
+}
+
+class _HistoryContentState extends ConsumerState<_HistoryContent> {
+  late final _search = TextEditingController(
+    text: ref.read(historyFilterProvider).query,
+  );
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    ref.listen(historyFilterProvider, (previous, next) {
+      if (next.query != _search.text) _search.text = next.query;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    });
     final theme = Theme.of(context);
     final strings = AppStrings.of(context);
     final filter = ref.watch(historyFilterProvider);
@@ -50,7 +73,21 @@ class _HistoryContent extends ConsumerWidget {
       type: filter.type,
       categoryId: filter.categoryId,
     );
-    final grouped = groupTransactionsByDay(filtered);
+    final query = filter.query.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      filtered.removeWhere((item) {
+        final category = item.category;
+        final name = categoryDisplayName(
+          category.name,
+          category.iconKey,
+          strings,
+        );
+        return !item.transaction.note.toLowerCase().contains(query) &&
+            !name.toLowerCase().contains(query) &&
+            !category.name.toLowerCase().contains(query);
+      });
+    }
+    final grouped = groupTransactionsByDay(filtered).entries.toList();
     final selectedCategory = data.categoryById(filter.categoryId);
 
     final summary = filter.isActive
@@ -62,83 +99,132 @@ class _HistoryContent extends ConsumerWidget {
             '${data.transactions.length}',
           );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+    final filters = ref.read(historyFilterProvider.notifier);
+    void resetFilters() {
+      FocusScope.of(context).unfocus();
+      filters.reset();
+    }
+
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(strings.transactionHistory, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        Text(summary, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 16),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
+        Center(
+          child: Text(
+            strings.transactionHistory,
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          key: const ValueKey('history-search'),
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          onChanged: filters.setQuery,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          decoration: InputDecoration(
+            hintText: strings.searchHistory,
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: filter.query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: strings.clearSearch,
+                    onPressed: () => filters.setQuery(''),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            _FilterPill(
+              key: const ValueKey('filter-month'),
+              icon: Icons.calendar_month_rounded,
+              label: filter.month == null
+                  ? strings.allMonths
+                  : formatMonthYear(filter.month!),
+              active: filter.month != null,
+              onTap: () => _pickMonth(context, ref, filter.month),
+            ),
+            _FilterPill(
+              key: const ValueKey('filter-type'),
+              icon: Icons.swap_vert_rounded,
+              label: switch (filter.type) {
+                null => strings.allTypes,
+                TransactionType.income => strings.income,
+                TransactionType.expense => strings.expense,
+              },
+              active: filter.type != null,
+              onTap: () => _pickType(context, ref, filter.type),
+            ),
+            _FilterPill(
+              key: const ValueKey('filter-category'),
+              icon: Icons.category_outlined,
+              label: selectedCategory == null
+                  ? strings.allCategories
+                  : categoryDisplayName(
+                      selectedCategory.name,
+                      selectedCategory.iconKey,
+                      strings,
+                    ),
+              active: filter.categoryId != null,
+              onTap: () =>
+                  _pickCategory(context, ref, filter.type, filter.categoryId),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              _FilterPill(
-                key: const ValueKey('filter-month'),
-                icon: Icons.calendar_month_rounded,
-                label: filter.month == null
-                    ? strings.allMonths
-                    : formatMonthYear(filter.month!),
-                active: filter.month != null,
-                onTap: () => _pickMonth(context, ref, filter.month),
-              ),
-              const SizedBox(width: 8),
-              _FilterPill(
-                key: const ValueKey('filter-type'),
-                icon: Icons.swap_vert_rounded,
-                label: switch (filter.type) {
-                  null => strings.allTypes,
-                  TransactionType.income => strings.income,
-                  TransactionType.expense => strings.expense,
-                },
-                active: filter.type != null,
-                onTap: () => _pickType(context, ref, filter.type),
-              ),
-              const SizedBox(width: 8),
-              _FilterPill(
-                key: const ValueKey('filter-category'),
-                icon: Icons.category_outlined,
-                label: filter.categoryId == null
-                    ? strings.allCategories
-                    : '${strings.category}: ${selectedCategory?.name ?? strings.selected}',
-                active: filter.categoryId != null,
-                onTap: () =>
-                    _pickCategory(context, ref, filter.type, filter.categoryId),
-              ),
-              if (filter.isActive) ...[
-                const SizedBox(width: 8),
-                _FilterPill(
+              Expanded(child: Text(summary, style: theme.textTheme.bodySmall)),
+              if (filter.isActive)
+                TextButton.icon(
                   key: const ValueKey('filter-reset'),
-                  icon: Icons.restart_alt_rounded,
-                  label: strings.reset,
-                  active: false,
-                  foreground: AppColors.expense,
-                  onTap: () => ref.read(historyFilterProvider.notifier).reset(),
+                  onPressed: resetFilters,
+                  icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                  label: Text(strings.reset),
                 ),
-              ],
             ],
           ),
         ),
-        const SizedBox(height: 8),
-        if (data.transactions.isEmpty)
-          EmptyState(
+      ],
+    );
+
+    return ListView.builder(
+      controller: _scroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      itemCount: grouped.isEmpty ? 2 : grouped.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) return header;
+        if (data.transactions.isEmpty) {
+          return EmptyState(
             icon: Icons.receipt_long_outlined,
             title: strings.noTransactions,
             message: strings.historyEmptyMessage,
-            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 56),
-          )
-        else if (filtered.isEmpty)
-          EmptyState(
+            actionLabel: strings.addTransaction,
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const TransactionFormPage(),
+              ),
+            ),
+          );
+        }
+        if (filtered.isEmpty) {
+          return EmptyState(
             icon: Icons.search_off_rounded,
             title: strings.noMatchingTransactions,
             message: strings.changeOrResetFilters,
             actionLabel: strings.resetFilters,
-            onAction: () => ref.read(historyFilterProvider.notifier).reset(),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 56),
-          )
-        else
-          for (final entry in grouped.entries) ...[
+            onAction: resetFilters,
+          );
+        }
+        final entry = grouped[index - 1];
+        return Column(
+          children: [
             const SizedBox(height: 16),
             Row(
               children: [
@@ -173,7 +259,8 @@ class _HistoryContent extends ConsumerWidget {
               ),
             ),
           ],
-      ],
+        );
+      },
     );
   }
 
@@ -259,7 +346,7 @@ class _HistoryContent extends ConsumerWidget {
     int? currentId,
   ) async {
     final categories = [
-      for (final category in data.categories)
+      for (final category in widget.data.categories)
         if (type == null || category.type == type) category,
     ];
     final strings = AppStrings.of(context);
@@ -421,20 +508,16 @@ class _FilterPill extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
-    this.foreground,
   });
 
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        foreground ??
-        (active ? AppColors.primaryDark : AppColors.textSecondary);
+    final color = (active ? AppColors.primaryDark : AppColors.textSecondary);
     return Material(
       color: active ? AppColors.primarySoft : Colors.white,
       shape: StadiumBorder(
@@ -448,20 +531,24 @@ class _FilterPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color:
-                      foreground ??
-                      (active ? AppColors.primaryDark : AppColors.textPrimary),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: (active
+                        ? AppColors.primaryDark
+                        : AppColors.textPrimary),
+                  ),
                 ),
               ),
             ],

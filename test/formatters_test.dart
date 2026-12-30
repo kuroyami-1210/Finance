@@ -104,6 +104,28 @@ void main() {
       expect(format('000').text, '0');
     });
 
+    test('kursor mengikuti digit yang diedit di tengah nominal', () {
+      final result = formatter.formatEditUpdate(
+        const TextEditingValue(text: '12.000'),
+        const TextEditingValue(
+          text: '152.000',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+      expect(result.text, '152.000');
+      expect(result.selection.baseOffset, 2);
+
+      final regrouped = formatter.formatEditUpdate(
+        result,
+        const TextEditingValue(
+          text: '1552.000',
+          selection: TextSelection.collapsed(offset: 3),
+        ),
+      );
+      expect(regrouped.text, '1.552.000');
+      expect(regrouped.selection.baseOffset, 4);
+    });
+
     test('membatasi jumlah digit', () {
       const limited = RupiahInputFormatter(maxDigits: 5);
       final result = limited.formatEditUpdate(

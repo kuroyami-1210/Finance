@@ -8,12 +8,25 @@ class AppStrings {
   static AppStrings of(BuildContext context) =>
       AppStrings(Localizations.localeOf(context).languageCode == 'en');
 
+  String greeting(int hour) {
+    if (hour < 11) return isEnglish ? 'Good morning' : 'Selamat pagi';
+    if (hour < 15) return isEnglish ? 'Good afternoon' : 'Selamat siang';
+    if (hour < 18) return isEnglish ? 'Good afternoon' : 'Selamat sore';
+    return isEnglish ? 'Good evening' : 'Selamat malam';
+  }
+
   String get appName => 'MyDuit';
   String get home => isEnglish ? 'Home' : 'Beranda';
   String get history => isEnglish ? 'History' : 'Riwayat';
   String get recap => isEnglish ? 'Reports' : 'Rekap';
   String get settings => isEnglish ? 'Settings' : 'Pengaturan';
   String get mainBalance => isEnglish ? 'Main Balance' : 'Saldo Utama';
+  String get totalBalance => isEnglish ? 'Total balance' : 'Total saldo';
+  String get hideAmounts => isEnglish ? 'Hide amounts' : 'Sembunyikan nominal';
+  String get showAmounts => isEnglish ? 'Show amounts' : 'Tampilkan nominal';
+  String get searchHistory =>
+      isEnglish ? 'Search notes or categories' : 'Cari catatan atau kategori';
+  String get clearSearch => isEnglish ? 'Clear search' : 'Hapus pencarian';
   String get walletCash => isEnglish ? 'Cash' : 'Cash';
   String get walletBalance => isEnglish ? 'Balance' : 'Saldo';
   String get transactionKindRegular => isEnglish ? 'Regular' : 'Biasa';
@@ -40,8 +53,8 @@ class AppStrings {
   String get noTransactions =>
       isEnglish ? 'No transactions yet' : 'Belum ada transaksi';
   String get transactionPrompt => isEnglish
-      ? 'Tap Add to record your first income or expense.'
-      : 'Tekan tombol Catat untuk menambahkan pemasukan atau pengeluaran pertamamu.';
+      ? 'Choose an action above to record your first transaction.'
+      : 'Pilih salah satu tombol di atas untuk mencatat transaksi pertama.';
   String get thisMonthRecap =>
       isEnglish ? 'This Month’s Report' : 'Rekap Bulan Ini';
   String get language => isEnglish ? 'Language' : 'Bahasa';

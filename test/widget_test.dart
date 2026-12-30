@@ -159,6 +159,174 @@ void main() {
     },
   );
 
+  testWidgets('nominal di beranda dapat disembunyikan termasuk biaya admin', (
+    tester,
+  ) async {
+    final repository = FakeFinanceRepository();
+    final food = _categoryBy(
+      repository.categories,
+      'Makan',
+      TransactionType.expense,
+    );
+    await repository.addTransaction(
+      type: TransactionType.expense,
+      amount: 100000,
+      categoryId: food.id,
+      date: DateTime.now(),
+      kind: TransactionKind.cashWithdrawal,
+      adminFee: 2500,
+      note: '',
+    );
+    await _pumpApp(tester, repository);
+    expect(_textOf(tester, 'home-total-balance'), '-Rp 2.500');
+    final toggle = find.byKey(const ValueKey('home-toggle-amounts'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rp '), findsNothing);
+    expect(_textOf(tester, 'home-cash-balance'), '••••••');
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(_textOf(tester, 'home-total-balance'), '-Rp 2.500');
+    expect(_textOf(tester, 'home-saldo-balance'), '-Rp 102.500');
+  });
+
+  testWidgets(
+    'pencarian riwayat mengikuti filter dan Lihat semua menghapusnya',
+    (tester) async {
+      final repository = FakeFinanceRepository();
+      final food = _categoryBy(
+        repository.categories,
+        'Makan',
+        TransactionType.expense,
+      );
+      final salary = _categoryBy(
+        repository.categories,
+        'Gaji',
+        TransactionType.income,
+      );
+      await repository.addTransaction(
+        type: TransactionType.expense,
+        amount: 15000,
+        categoryId: food.id,
+        date: DateTime.now(),
+        note: 'Nasi goreng',
+      );
+      await repository.addTransaction(
+        type: TransactionType.income,
+        amount: 50000,
+        categoryId: salary.id,
+        date: DateTime.now(),
+        note: 'Bonus',
+      );
+      await _pumpApp(tester, repository);
+      await tester.tap(find.byKey(const ValueKey('nav-history')));
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('history-search'));
+      await tester.enterText(search, '  GORENG ');
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi goreng'), findsOneWidget);
+      expect(find.text('Bonus'), findsNothing);
+      await tester.enterText(search, 'gaji');
+      await tester.pumpAndSettle();
+      expect(find.text('Bonus'), findsOneWidget);
+      expect(find.text('Nasi goreng'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('filter-type')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pengeluaran').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada transaksi yang cocok'), findsOneWidget);
+      await tester.tap(find.byTooltip('Hapus pencarian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi goreng'), findsOneWidget);
+      expect(find.text('Bonus'), findsNothing);
+      await tester.enterText(search, 'gaji');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-home')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('home-see-all')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+      expect(find.text('2 transaksi tercatat'), findsOneWidget);
+      expect(find.text('Bonus'), findsOneWidget);
+      expect(find.text('Nasi goreng'), findsOneWidget);
+    },
+  );
+
+  testWidgets('simpan tetap terlihat di atas keyboard pada layar kecil', (
+    tester,
+  ) async {
+    final repository = FakeFinanceRepository();
+    await _pumpApp(tester, repository);
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home-add-transaction')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('type-income')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('transaction-kind-topUp')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('transaction-kind-regular')));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('save-transaction'));
+    expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(420));
+    await tester.enterText(find.byKey(const ValueKey('amount-field')), '50000');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      repository.transactions.single.transaction.type,
+      TransactionType.income,
+    );
+    expect(repository.transactions.single.transaction.wallet, Wallet.balance);
+  });
+
+  testWidgets('pintasan beranda menyiapkan jenis transaksi dan nominal cepat', (
+    tester,
+  ) async {
+    final repository = FakeFinanceRepository();
+    await _pumpApp(tester, repository);
+    for (final shortcut in [
+      'home-add-income',
+      'home-top-up',
+      'home-withdraw',
+    ]) {
+      await tester.tap(find.byKey(ValueKey(shortcut)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('preset-50000')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('amount-field')),
+          matching: find.text('50.000'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('save-transaction')));
+      await tester.pumpAndSettle();
+      await _clearSnackBar(tester);
+    }
+    final saved = repository.transactions.map((item) => item.transaction);
+    expect(saved, hasLength(3));
+    expect(saved.every((tx) => tx.amount == 50000), isTrue);
+    final income = saved.singleWhere(
+      (tx) => tx.kind == TransactionKind.regular,
+    );
+    expect(income.type, TransactionType.income);
+    expect(
+      saved.singleWhere((tx) => tx.kind == TransactionKind.topUp).wallet,
+      Wallet.cash,
+    );
+    expect(
+      saved
+          .singleWhere((tx) => tx.kind == TransactionKind.cashWithdrawal)
+          .wallet,
+      Wallet.balance,
+    );
+    expect(_textOf(tester, 'home-total-balance'), 'Rp 50.000');
+  });
+
   testWidgets('riwayat: filter jenis, ubah, dan hapus transaksi', (
     tester,
   ) async {
@@ -318,6 +486,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-recap-card')));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('monthly-spending')), findsOneWidget);
     expect(_textOf(tester, 'recap-net-total'), 'Rp 750.000');
     expect(_textOf(tester, 'recap-income-amount'), 'Rp 1.000.000');
     expect(_textOf(tester, 'recap-expense-amount'), 'Rp 250.000');

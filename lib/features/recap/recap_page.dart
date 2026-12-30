@@ -77,16 +77,10 @@ class _RecapPageState extends ConsumerState<RecapPage>
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    strings.recapTitle,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(strings.recapSubtitle, style: theme.textTheme.bodySmall),
+                  Text(strings.recapTitle, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 16),
                   MonthSelector(
                     month: selectedMonth,
@@ -112,8 +106,7 @@ class _RecapPageState extends ConsumerState<RecapPage>
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: AppColors.chipBackground,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     child: TabBar(
                       controller: _tabController,
@@ -127,17 +120,10 @@ class _RecapPageState extends ConsumerState<RecapPage>
                         Colors.transparent,
                       ),
                       indicator: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0F123B2E),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(24),
                       ),
-                      labelColor: AppColors.primaryDark,
+                      labelColor: Colors.white,
                       unselectedLabelColor: AppColors.textSecondary,
                       labelStyle: const TextStyle(
                         fontSize: 14,

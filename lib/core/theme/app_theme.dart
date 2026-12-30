@@ -1,37 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'defaults.dart';
+
 /// Palet warna utama aplikasi.
 abstract final class AppColors {
-  static Color _seed = const Color(0xFF0E6F5C);
+  static Color _seed = const Color(defaultThemeSeed);
 
   static void configure(int seedValue) => _seed = Color(seedValue);
 
   static Color get primary => _seed;
-  static Color get primaryDark =>
-      HSLColor.fromColor(_seed).withLightness(0.25).toColor();
-  static Color get primarySoft =>
-      HSLColor.fromColor(_seed).withLightness(0.91).toColor();
-  static Color get background =>
-      HSLColor.fromColor(_seed).withLightness(0.975).toColor();
-  static Color get surface => Color.lerp(Colors.white, primarySoft, 0.16)!;
-  static const textPrimary = Color(0xFF15221E);
-  static const textSecondary = Color(0xFF66736D);
-  static Color get border =>
-      HSLColor.fromColor(_seed)
-          .withSaturation(0.14)
-          .withLightness(0.88)
-          .toColor();
-  static Color get chipBackground =>
-      HSLColor.fromColor(_seed)
-          .withSaturation(0.12)
-          .withLightness(0.96)
-          .toColor();
-  static const income = Color(0xFF16835D);
-  static Color get incomeSoft =>
-      HSLColor.fromColor(income).withLightness(0.93).toColor();
-  static const expense = Color(0xFFD94B45);
-  static Color get expenseSoft =>
-      HSLColor.fromColor(expense).withLightness(0.93).toColor();
+  static Color get primaryDark => Color.lerp(_seed, Colors.black, 0.24)!;
+  static Color get primarySoft => Color.lerp(Colors.white, _seed, 0.11)!;
+  static const background = Color(0xFFF5F6FC);
+  static const surface = Colors.white;
+  static const textPrimary = Color(0xFF17182B);
+  static const textSecondary = Color(0xFF686C82);
+  static const border = Color(0xFFE7E8F1);
+  static const chipBackground = Color(0xFFEBEDF6);
+  static const income = Color(0xFF078463);
+  static const incomeSoft = Color(0xFFDAF8ED);
+  static const expense = Color(0xFFCD414B);
+  static const expenseSoft = Color(0xFFFFE7E8);
   static Color get accent =>
       HSLColor.fromColor(_seed)
           .withHue((HSLColor.fromColor(_seed).hue + 35) % 360)
@@ -41,7 +30,7 @@ abstract final class AppColors {
       HSLColor.fromColor(accent).withLightness(0.92).toColor();
 }
 
-ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
+ThemeData buildAppTheme({int seedColor = defaultThemeSeed}) {
   AppColors.configure(seedColor);
   final scheme =
       ColorScheme.fromSeed(
@@ -132,9 +121,9 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: false,
+      centerTitle: true,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: textTheme.titleLarge,
+      titleTextStyle: textTheme.titleMedium,
     ),
     cardTheme: CardThemeData(
       color: AppColors.surface,
@@ -153,10 +142,10 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: Color.lerp(Colors.white, AppColors.primarySoft, 0.35)!,
+      fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       labelStyle: const TextStyle(color: AppColors.textSecondary),
-      hintStyle: const TextStyle(color: Color(0xFF9AA6A0)),
+      hintStyle: const TextStyle(color: Color(0xFF767A90)),
       prefixStyle: const TextStyle(
         color: AppColors.textSecondary,
         fontWeight: FontWeight.w700,
@@ -190,8 +179,11 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         disabledForegroundColor: Colors.white,
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        shape: const StadiumBorder(),
+        textStyle: textTheme.labelLarge?.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -201,7 +193,10 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         side: BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: textTheme.labelLarge?.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -209,7 +204,10 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
         foregroundColor: AppColors.primary,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        textStyle: textTheme.labelLarge?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -223,15 +221,15 @@ ThemeData buildAppTheme({int seedColor = 0xFF0E6F5C}) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
       elevation: 0,
-      height: 72,
-      indicatorColor: AppColors.primarySoft,
+      height: 68,
+      indicatorColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
           fontSize: 12,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: selected ? AppColors.primaryDark : AppColors.textSecondary,
+          color: selected ? AppColors.primary : AppColors.textSecondary,
         );
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {

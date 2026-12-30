@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/categories/category_visuals.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/defaults.dart';
 import 'theme_color_dialog.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/category_avatar.dart';
@@ -190,75 +191,119 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
       key: const ValueKey('settings-list'),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
       children: [
-        Text(strings.settings, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 20),
-        Text(strings.language, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          key: const ValueKey('settings-language'),
-          initialValue: data.preferences.languageCode,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.language_rounded),
-          ),
-          items: [
-            DropdownMenuItem(value: 'id', child: Text(strings.indonesian)),
-            DropdownMenuItem(value: 'en', child: Text(strings.english)),
-          ],
-          onChanged: (value) {
-            if (value != null) _setPreferences(languageCode: value);
-          },
+        Center(
+          child: Text(strings.settings, style: theme.textTheme.titleMedium),
         ),
-        const SizedBox(height: 20),
-        Text(strings.themeColor, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final option in _themeOptions)
-              Tooltip(
-                message: option.label(strings),
-                child: InkWell(
-                  key: ValueKey('theme-${option.key}'),
-                  customBorder: const CircleBorder(),
-                  onTap: () => _setPreferences(themeSeed: option.seed),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: data.preferences.themeSeed == option.seed
-                            ? theme.colorScheme.onSurface
-                            : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Color(option.seed),
-                        shape: BoxShape.circle,
-                      ),
-                      child: data.preferences.themeSeed == option.seed
-                          ? const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            )
-                          : null,
+        const SizedBox(height: 24),
+        Center(
+          child: CircleAvatar(
+            radius: 38,
+            backgroundColor: AppColors.primarySoft,
+            child: Icon(
+              Icons.account_balance_wallet_rounded,
+              size: 36,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Center(child: Text(strings.appName, style: theme.textTheme.titleLarge)),
+        const SizedBox(height: 22),
+        AppCard(
+          shadow: false,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(strings.language, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('settings-language'),
+                isExpanded: true,
+                initialValue: data.preferences.languageCode,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.language_rounded),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 'id',
+                    child: Text(strings.indonesian),
+                  ),
+                  DropdownMenuItem(value: 'en', child: Text(strings.english)),
+                ],
+                onChanged: (value) {
+                  if (value != null) _setPreferences(languageCode: value);
+                },
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.primarySoft,
+                    child: Icon(
+                      Icons.palette_outlined,
+                      size: 18,
+                      color: AppColors.primary,
                     ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Text(strings.themeColor, style: theme.textTheme.titleSmall),
+                ],
               ),
-            OutlinedButton.icon(
-              key: const ValueKey('theme-custom'),
-              onPressed: () => _chooseCustomTheme(data.preferences.themeSeed),
-              icon: const Icon(Icons.colorize_rounded, size: 18),
-              label: Text(strings.custom),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final option in _themeOptions)
+                    Tooltip(
+                      message: option.label(strings),
+                      child: InkWell(
+                        key: ValueKey('theme-${option.key}'),
+                        customBorder: const CircleBorder(),
+                        onTap: () => _setPreferences(themeSeed: option.seed),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: data.preferences.themeSeed == option.seed
+                                  ? theme.colorScheme.onSurface
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Color(option.seed),
+                              shape: BoxShape.circle,
+                            ),
+                            child: data.preferences.themeSeed == option.seed
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('theme-custom'),
+                    onPressed: () =>
+                        _chooseCustomTheme(data.preferences.themeSeed),
+                    icon: const Icon(Icons.colorize_rounded, size: 18),
+                    label: Text(strings.custom),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
         Row(
@@ -286,7 +331,7 @@ class _SettingsContentState extends ConsumerState<_SettingsContent> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                textStyle: const TextStyle(
+                textStyle: theme.textTheme.labelLarge?.copyWith(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -539,6 +584,7 @@ class _ThemeOption {
 }
 
 const _themeOptions = <_ThemeOption>[
+  _ThemeOption('violet', defaultThemeSeed, _violetLabel),
   _ThemeOption('green', 0xFF0E6F5C, _greenLabel),
   _ThemeOption('teal', 0xFF00897B, _tealLabel),
   _ThemeOption('blue', 0xFF1976D2, _blueLabel),
@@ -549,6 +595,7 @@ const _themeOptions = <_ThemeOption>[
   _ThemeOption('orange', 0xFFEF6C00, _orangeLabel),
 ];
 
+String _violetLabel(AppStrings strings) => 'Violet';
 String _greenLabel(AppStrings strings) => strings.green;
 String _tealLabel(AppStrings strings) => strings.teal;
 String _blueLabel(AppStrings strings) => strings.blue;

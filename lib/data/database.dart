@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/theme/defaults.dart';
 import '../domain/transaction_type.dart';
 import '../domain/wallet.dart';
 import 'default_categories.dart';
@@ -73,7 +74,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(appPreferences);
-        await into(appPreferences).insert(const AppPreferencesCompanion());
+        await into(appPreferences).insert(
+          const AppPreferencesCompanion(themeSeed: Value(defaultThemeSeed)),
+        );
         await customStatement('DROP TABLE IF EXISTS app_settings');
       }
       if (from < 3) {
@@ -100,7 +103,9 @@ class AppDatabase extends _$AppDatabase {
           ),
       ]);
     });
-    await into(appPreferences).insert(const AppPreferencesCompanion());
+    await into(
+      appPreferences,
+    ).insert(const AppPreferencesCompanion(themeSeed: Value(defaultThemeSeed)));
   }
 }
 

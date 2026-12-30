@@ -10,6 +10,8 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/transaction_tile.dart';
 import '../../domain/finance_calculations.dart';
 import '../../domain/models.dart';
+import '../../domain/transaction_type.dart';
+import '../../domain/wallet.dart';
 import '../../providers/app_providers.dart';
 import '../transactions/transaction_detail_page.dart';
 import '../transactions/transaction_form_page.dart';
@@ -31,13 +33,21 @@ class HomePage extends ConsumerWidget {
   }
 }
 
-class _HomeContent extends ConsumerWidget {
+class _HomeContent extends ConsumerStatefulWidget {
   const _HomeContent({required this.data});
 
   final FinanceData data;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends ConsumerState<_HomeContent> {
+  bool _hidden = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
     final theme = Theme.of(context);
     final strings = AppStrings.of(context);
     final now = DateTime.now();
@@ -52,75 +62,101 @@ class _HomeContent extends ConsumerWidget {
       ref.read(selectedTabProvider.notifier).select(2);
     }
 
+    void record({
+      TransactionType type = TransactionType.expense,
+      TransactionKind kind = TransactionKind.regular,
+    }) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TransactionFormPage(startType: type, startKind: kind),
+        ),
+      );
+    }
+
     return ListView(
       key: const ValueKey('home-list'),
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            CircleAvatar(
+              radius: 23,
+              backgroundColor: AppColors.primarySoft,
+              foregroundColor: AppColors.primary,
+              child: const Icon(Icons.account_balance_wallet_rounded),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('MyDuit', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 4),
-                  Text(formatFullDate(now), style: theme.textTheme.bodySmall),
+                  Text(
+                    strings.greeting(now.hour),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(strings.appName, style: theme.textTheme.titleLarge),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.border),
+            IconButton.filled(
+              key: const ValueKey('home-toggle-amounts'),
+              tooltip: _hidden ? strings.showAmounts : strings.hideAmounts,
+              onPressed: () => setState(() => _hidden = !_hidden),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.textPrimary,
               ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.savings_rounded,
-                color: AppColors.primary,
-                size: 24,
+              icon: Icon(
+                _hidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 21,
               ),
             ),
           ],
         ),
         const SizedBox(height: 20),
-        _WalletBalancesCard(
-          cash: balances.cash,
-          balance: balances.balance,
-          strings: strings,
+        _BalanceOverview(
+          balances: balances,
+          totals: totals,
+          hidden: _hidden,
+          onOpen: openRecap,
         ),
-        const SizedBox(height: 14),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _MonthStatCard(
-                  label: strings.income,
-                  amount: totals.income,
-                  color: AppColors.income,
-                  background: AppColors.incomeSoft,
-                  icon: Icons.south_west_rounded,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _MonthStatCard(
-                  label: strings.expense,
-                  amount: totals.expense,
-                  color: AppColors.expense,
-                  background: AppColors.expenseSoft,
-                  icon: Icons.north_east_rounded,
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(height: 22),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Shortcut(
+              key: const ValueKey('home-add-transaction'),
+              icon: Icons.north_east_rounded,
+              label: strings.isEnglish ? 'Expense' : 'Keluar',
+              tooltip: strings.expense,
+              onTap: () => record(),
+            ),
+            _Shortcut(
+              key: const ValueKey('home-add-income'),
+              icon: Icons.south_west_rounded,
+              label: strings.isEnglish ? 'Income' : 'Masuk',
+              tooltip: strings.income,
+              onTap: () => record(type: TransactionType.income),
+            ),
+            _Shortcut(
+              key: const ValueKey('home-top-up'),
+              icon: Icons.add_rounded,
+              label: strings.transactionKindTopUp,
+              tooltip: strings.transferDirectionTopUp,
+              onTap: () => record(kind: TransactionKind.topUp),
+            ),
+            _Shortcut(
+              key: const ValueKey('home-withdraw'),
+              icon: Icons.payments_outlined,
+              label: strings.isEnglish ? 'Withdraw' : 'Tarik tunai',
+              tooltip: strings.transferDirectionCashWithdrawal,
+              onTap: () => record(kind: TransactionKind.cashWithdrawal),
+            ),
+          ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -129,23 +165,20 @@ class _HomeContent extends ConsumerWidget {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-            TextButton(
-              key: const ValueKey('home-see-all'),
-              onPressed: () => ref.read(selectedTabProvider.notifier).select(1),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            if (recent.isNotEmpty)
+              TextButton(
+                key: const ValueKey('home-see-all'),
+                onPressed: () {
+                  ref.read(historyFilterProvider.notifier).reset();
+                  ref.read(selectedTabProvider.notifier).select(1);
+                },
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(strings.seeAll),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(strings.seeAll),
-                  SizedBox(width: 2),
-                  Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -161,107 +194,16 @@ class _HomeContent extends ConsumerWidget {
             ),
           )
         else
-          AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            shadow: false,
-            child: Column(
-              children: [
-                for (var index = 0; index < recent.length; index++) ...[
-                  TransactionTile(
-                    item: recent[index],
-                    showDate: true,
-                    onTap: () => _openTransaction(context, recent[index]),
-                  ),
-                  if (index != recent.length - 1)
-                    const Divider(indent: 8, endIndent: 8),
-                ],
-              ],
+          for (final item in recent)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: TransactionTile(
+                item: item,
+                showDate: true,
+                hideAmount: _hidden,
+                onTap: () => _openTransaction(context, item),
+              ),
             ),
-          ),
-        const SizedBox(height: 24),
-        AppCard(
-          key: const ValueKey('home-recap-card'),
-          onTap: openRecap,
-          padding: const EdgeInsets.all(18),
-          shadow: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.accentSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.insights_rounded,
-                      color: Color(0xFFB97716),
-                      size: 21,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          strings.thisMonthRecap,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontSize: 15.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          formatMonthYear(currentMonth),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _MiniRecapStat(
-                      label: strings.income,
-                      amount: totals.income,
-                      color: AppColors.income,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MiniRecapStat(
-                      label: strings.expense,
-                      amount: totals.expense,
-                      color: AppColors.expense,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MiniRecapStat(
-                      label: strings.difference,
-                      amount: totals.net,
-                      color: totals.net >= 0
-                          ? AppColors.primaryDark
-                          : AppColors.expense,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -278,182 +220,196 @@ class _HomeContent extends ConsumerWidget {
   }
 }
 
-class _WalletBalancesCard extends StatelessWidget {
-  const _WalletBalancesCard({
-    required this.cash,
-    required this.balance,
-    required this.strings,
-  });
-
-  final int cash;
-  final int balance;
-  final AppStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryDark = HSLColor.fromColor(AppColors.primary)
-        .withLightness(0.28)
-        .toColor();
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      bordered: false,
-      gradient: LinearGradient(
-        colors: [primaryDark, AppColors.primary],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _BalanceSection(
-              label: strings.walletCash,
-              amount: cash,
-              keyName: 'home-cash-balance',
-              icon: Icons.payments_rounded,
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 72,
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            color: Colors.white.withValues(alpha: 0.35),
-          ),
-          Expanded(
-            child: _BalanceSection(
-              label: strings.walletBalance,
-              amount: balance,
-              keyName: 'home-saldo-balance',
-              icon: Icons.account_balance_wallet_rounded,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BalanceSection extends StatelessWidget {
-  const _BalanceSection({
-    required this.label,
-    required this.amount,
-    required this.keyName,
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    super.key,
     required this.icon,
-  });
-
-  final String label;
-  final int amount;
-  final String keyName;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 21, color: Colors.white),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.9),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 5),
-        SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatRupiah(amount),
-              key: ValueKey(keyName),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MonthStatCard extends StatelessWidget {
-  const _MonthStatCard({
     required this.label,
-    required this.amount,
-    required this.color,
-    required this.background,
-    required this.icon,
+    required this.tooltip,
+    required this.onTap,
   });
 
-  final String label;
-  final int amount;
-  final Color color;
-  final Color background;
   final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      color: background,
-      bordered: false,
-      shadow: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Expanded(
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Column(
             children: [
-              Container(
-                width: 30,
-                height: 30,
+              Ink(
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.75),
                   shape: BoxShape.circle,
+                  color: AppColors.primarySoft,
                 ),
-                alignment: Alignment.center,
-                child: Icon(icon, size: 16, color: color),
+                child: Icon(icon, color: AppColors.primary, size: 24),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary.withValues(alpha: 0.78),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+              const SizedBox(height: 9),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              formatRupiah(amount),
-              style: TextStyle(
-                color: color,
-                fontSize: 17.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BalanceOverview extends StatelessWidget {
+  const _BalanceOverview({
+    required this.balances,
+    required this.totals,
+    required this.hidden,
+    required this.onOpen,
+  });
+
+  final WalletBalances balances;
+  final MonthTotals totals;
+  final bool hidden;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final primary = AppColors.primary.computeLuminance() > 0.2
+        ? Color.lerp(AppColors.primary, Colors.black, 0.4)!
+        : AppColors.primary;
+    final positive = totals.net >= 0;
+    return AppCard(
+      key: const ValueKey('home-recap-card'),
+      onTap: onOpen,
+      padding: EdgeInsets.zero,
+      gradient: LinearGradient(
+        colors: [primary, Color.lerp(primary, Colors.black, 0.12)!],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      child: Stack(
+        children: [
+          const Positioned(top: 10, right: 16, child: _Bubble(102)),
+          const Positioned(top: 118, right: 12, child: _Bubble(48)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        strings.totalBalance,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      strings.recap,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    hidden
+                        ? '••••••'
+                        : formatRupiah(balances.cash + balances.balance),
+                    key: const ValueKey('home-total-balance'),
+                    style: const TextStyle(
+                      fontSize: 34,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: hidden || totals.net == 0
+                        ? Colors.white24
+                        : positive
+                        ? AppColors.incomeSoft
+                        : AppColors.expenseSoft,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Text(
+                    '${strings.thisMonth}  ${hidden ? '••••••' : formatSignedRupiah(totals.net)}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: hidden || totals.net == 0
+                          ? Colors.white
+                          : positive
+                          ? const Color(0xFF03634F)
+                          : const Color(0xFFA32B38),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _AmountPair(
+                  first: _Amount(
+                    label: strings.walletCash,
+                    amount: balances.cash,
+                    hidden: hidden,
+                    amountKey: const ValueKey('home-cash-balance'),
+                  ),
+                  second: _Amount(
+                    label: strings.walletBalance,
+                    amount: balances.balance,
+                    hidden: hidden,
+                    amountKey: const ValueKey('home-saldo-balance'),
+                  ),
+                ),
+                const Divider(height: 20, color: Colors.white24),
+                _AmountPair(
+                  first: _Amount(
+                    label: strings.income,
+                    icon: Icons.south_west_rounded,
+                    amount: totals.income,
+                    hidden: hidden,
+                  ),
+                  second: _Amount(
+                    label: strings.expense,
+                    icon: Icons.north_east_rounded,
+                    amount: totals.expense,
+                    hidden: hidden,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            AppStrings.of(context).thisMonth,
-            style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
           ),
         ],
       ),
@@ -461,39 +417,123 @@ class _MonthStatCard extends StatelessWidget {
   }
 }
 
-class _MiniRecapStat extends StatelessWidget {
-  const _MiniRecapStat({
-    required this.label,
-    required this.amount,
-    required this.color,
-  });
-
-  final String label;
-  final int amount;
-  final Color color;
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.diameter);
+  final double diameter;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return Container(
+      width: diameter,
+      height: diameter,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.09),
+      ),
+    );
+  }
+}
+
+class _AmountPair extends StatelessWidget {
+  const _AmountPair({required this.first, required this.second});
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <
+            MediaQuery.textScalerOf(context).scale(13) * 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [first, const SizedBox(height: 12), second],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            const SizedBox(width: 12),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Amount extends StatelessWidget {
+  const _Amount({
+    required this.label,
+    this.icon,
+    required this.amount,
+    required this.hidden,
+    this.amountKey,
+  });
+
+  final String label;
+  final IconData? icon;
+  final int amount;
+  final bool hidden;
+  final Key? amountKey;
+
+  @override
+  Widget build(BuildContext context) {
+    if (icon == null) {
+      return Wrap(
+        spacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              hidden ? '••••••' : formatRupiah(amount),
+              key: amountKey,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+        Row(
+          children: [
+            Icon(icon, size: 15, color: Colors.white),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
           child: Text(
-            formatRupiah(amount),
-            style: TextStyle(
-              color: color,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+            hidden ? '••••••' : formatRupiah(amount),
+            key: amountKey,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),

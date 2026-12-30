@@ -130,13 +130,24 @@ final selectedMonthProvider = NotifierProvider<SelectedMonthNotifier, DateTime>(
 
 /// Filter halaman riwayat transaksi.
 class HistoryFilter {
-  const HistoryFilter({this.month, this.type, this.categoryId});
+  const HistoryFilter({
+    this.month,
+    this.type,
+    this.categoryId,
+    this.query = '',
+  });
 
   final DateTime? month;
   final TransactionType? type;
   final int? categoryId;
 
-  bool get isActive => month != null || type != null || categoryId != null;
+  final String query;
+
+  bool get isActive =>
+      query.trim().isNotEmpty ||
+      month != null ||
+      type != null ||
+      categoryId != null;
 }
 
 class HistoryFilterNotifier extends Notifier<HistoryFilter> {
@@ -149,6 +160,7 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
 
   void setMonth(DateTime? month) {
     state = HistoryFilter(
+      query: state.query,
       month: month == null ? null : monthStart(month),
       type: state.type,
       categoryId: state.categoryId,
@@ -157,6 +169,7 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
 
   void setType(TransactionType? type) {
     state = HistoryFilter(
+      query: state.query,
       month: state.month,
       type: type,
       categoryId: type == state.type ? state.categoryId : null,
@@ -165,9 +178,19 @@ class HistoryFilterNotifier extends Notifier<HistoryFilter> {
 
   void setCategory(int? categoryId) {
     state = HistoryFilter(
+      query: state.query,
       month: state.month,
       type: state.type,
       categoryId: categoryId,
+    );
+  }
+
+  void setQuery(String query) {
+    state = HistoryFilter(
+      month: state.month,
+      type: state.type,
+      categoryId: state.categoryId,
+      query: query,
     );
   }
 

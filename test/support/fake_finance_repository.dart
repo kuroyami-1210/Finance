@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finance_application/core/theme/defaults.dart';
 import 'package:finance_application/data/database.dart';
 import 'package:finance_application/data/default_categories.dart';
 import 'package:finance_application/data/finance_repository.dart';
@@ -31,7 +32,7 @@ class FakeFinanceRepository implements FinanceRepository {
     _preferences = const AppPreferencesRecord(
       id: 1,
       languageCode: 'id',
-      themeSeed: 0xFF0E6F5C,
+      themeSeed: defaultThemeSeed,
     );
   }
 

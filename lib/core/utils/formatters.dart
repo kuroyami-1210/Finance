@@ -213,9 +213,33 @@ class RupiahInputFormatter extends TextInputFormatter {
     }
     digits = digits.replaceFirst(RegExp(r'^0+(?=\d)'), '');
     final formatted = formatThousands(int.parse(digits));
+    // Hitung digit di kanan kursor agar perubahan titik ribuan tidak
+    // memindahkan kursor ke akhir saat mengoreksi angka di tengah.
+    int mapOffset(int offset) {
+      if (offset < 0 || offset >= newValue.text.length) return formatted.length;
+      var remaining = newValue.text
+          .substring(offset)
+          .replaceAll(RegExp(r'[^0-9]'), '')
+          .length;
+      var position = formatted.length;
+      while (position > 0 && remaining > 0) {
+        position--;
+        if (formatted[position] != '.') remaining--;
+      }
+      if (position > 0 &&
+          formatted[position - 1] == '.' &&
+          (offset == 0 || newValue.text[offset - 1] != '.')) {
+        position--;
+      }
+      return position;
+    }
+
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
+      selection: TextSelection(
+        baseOffset: mapOffset(newValue.selection.baseOffset),
+        extentOffset: mapOffset(newValue.selection.extentOffset),
+      ),
     );
   }
 }

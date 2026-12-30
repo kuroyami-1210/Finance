@@ -55,10 +55,19 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
           handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              _NetSummaryCard(month: widget.month, totals: recap.totals),
+              _NetSummaryCard(totals: recap.totals),
+              if (recap.totals.expense > 0) ...[
+                const SizedBox(height: 16),
+                _SpendingChart(
+                  days: buildDailyCashflow(
+                    widget.data.transactions,
+                    widget.month,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
@@ -115,7 +124,7 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    textStyle: const TextStyle(
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -195,9 +204,7 @@ class _MonthlyRecapTabState extends ConsumerState<MonthlyRecapTab> {
 }
 
 class _NetSummaryCard extends StatelessWidget {
-  const _NetSummaryCard({required this.month, required this.totals});
-
-  final DateTime month;
+  const _NetSummaryCard({required this.totals});
   final MonthTotals totals;
 
   @override
@@ -217,99 +224,50 @@ class _NetSummaryCard extends StatelessWidget {
       statusIcon = Icons.trending_flat_rounded;
     }
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      bordered: false,
-      gradient: LinearGradient(
-        colors: [AppColors.primaryDark, AppColors.primary],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
+    final color = net == 0
+        ? AppColors.textSecondary
+        : net > 0
+        ? AppColors.income
+        : AppColors.expense;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          strings.monthDifference,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 6),
+        Row(
           children: [
-            Positioned(
-              top: -55,
-              right: -35,
-              child: Container(
-                width: 170,
-                height: 170,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.07),
-                  shape: BoxShape.circle,
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatRupiah(net),
+                  key: const ValueKey('recap-net-total'),
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          strings.monthDifference,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.84),
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(statusIcon, size: 15, color: Colors.white),
-                            const SizedBox(width: 5),
-                            Text(
-                              statusLabel,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        formatRupiah(net),
-                        key: const ValueKey('recap-net-total'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.8,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  Icon(statusIcon, size: 16, color: color),
+                  const SizedBox(width: 5),
                   Text(
-                    '${strings.incomeMinusExpense} · ${formatMonthYear(month)}',
+                    statusLabel,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 12.5,
-                      height: 1.35,
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -317,6 +275,118 @@ class _NetSummaryCard extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _SpendingChart extends StatelessWidget {
+  const _SpendingChart({required this.days});
+
+  final List<DailyCashflowPoint> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final strings = AppStrings.of(context);
+    // Six date ranges cover every day, including the 31st.
+    final amounts = List.filled(6, 0);
+    for (final day in days) {
+      amounts[((day.day - 1) ~/ 5).clamp(0, 5)] += day.expense;
+    }
+    final peak = amounts.reduce((a, b) => a > b ? a : b);
+    return AppCard(
+      key: const ValueKey('monthly-spending'),
+      shadow: false,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(strings.expense, style: theme.textTheme.titleSmall),
+              ),
+              Text(
+                strings.isEnglish ? 'By date' : 'Per tanggal',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < amounts.length; i++)
+                Expanded(
+                  child: _SpendingBar(
+                    range: '${i * 5 + 1}–${i == 5 ? days.length : (i + 1) * 5}',
+                    amount: amounts[i],
+                    peak: peak,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SpendingBar extends StatelessWidget {
+  const _SpendingBar({
+    required this.range,
+    required this.amount,
+    required this.peak,
+  });
+
+  final String range;
+  final int amount;
+  final int peak;
+
+  @override
+  Widget build(BuildContext context) {
+    final highest = amount == peak;
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      message: '$range · ${formatRupiah(amount)}',
+      child: Column(
+        children: [
+          if (highest)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+              margin: const EdgeInsets.only(bottom: 5),
+              decoration: BoxDecoration(
+                color: AppColors.textPrimary,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatCompactNumber(amount),
+                  style: const TextStyle(fontSize: 10, color: Colors.white),
+                ),
+              ),
+            ),
+          Container(
+            width: 22,
+            height: peak == 0 ? 0 : 76 * amount / peak,
+            decoration: BoxDecoration(
+              color: highest
+                  ? AppColors.primary
+                  : AppColors.primary.withValues(alpha: 0.23),
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              range,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(fontSize: 11),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -376,7 +446,6 @@ class _TotalCard extends StatelessWidget {
     final trendColor = _trendColor;
 
     return AppCard(
-      color: soft,
       bordered: false,
       shadow: false,
       padding: const EdgeInsets.all(14),
@@ -388,10 +457,7 @@ class _TotalCard extends StatelessWidget {
               Container(
                 width: 28,
                 height: 28,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.78),
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: soft, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: Icon(icon, size: 15, color: accent),
               ),
@@ -418,7 +484,7 @@ class _TotalCard extends StatelessWidget {
               formatRupiah(amount),
               key: amountKey,
               style: TextStyle(
-                color: accent,
+                color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
@@ -555,7 +621,9 @@ class _BreakdownRow extends StatelessWidget {
                         if (remaining > 0)
                           Expanded(
                             flex: remaining,
-                            child: const ColoredBox(color: Color(0xFFE9EFEC)),
+                            child: const ColoredBox(
+                              color: AppColors.chipBackground,
+                            ),
                           ),
                       ],
                     ),

@@ -17,7 +17,15 @@ import '../../domain/wallet.dart';
 import '../../providers/app_providers.dart';
 
 class TransactionFormPage extends ConsumerStatefulWidget {
-  const TransactionFormPage({super.key, this.initial});
+  const TransactionFormPage({
+    super.key,
+    this.initial,
+    this.startType = TransactionType.expense,
+    this.startKind = TransactionKind.regular,
+  });
+
+  final TransactionType startType;
+  final TransactionKind startKind;
 
   final TransactionWithCategory? initial;
 
@@ -28,6 +36,7 @@ class TransactionFormPage extends ConsumerStatefulWidget {
 
 class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   final _formKey = GlobalKey<FormState>();
+  final _amountFocus = FocusNode();
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
   late TransactionType _type;
@@ -50,9 +59,9 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   void initState() {
     super.initState();
     final initial = widget.initial;
-    _type = initial?.transaction.type ?? TransactionType.expense;
+    _type = initial?.transaction.type ?? widget.startType;
     _wallet = initial?.transaction.wallet ?? Wallet.balance;
-    _kind = initial?.transaction.kind ?? TransactionKind.regular;
+    _kind = initial?.transaction.kind ?? widget.startKind;
     _adminFeeController = TextEditingController(
       text: initial == null || initial.transaction.adminFee == 0
           ? ''
@@ -81,6 +90,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
   @override
   void dispose() {
     _lockTimer?.cancel();
+    _amountFocus.dispose();
     _amountController.dispose();
     _noteController.dispose();
     _adminFeeController.dispose();
@@ -105,19 +115,15 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     });
   }
 
-  void _onKindChanged(TransactionKind value) {
-    if (value == _kind) return;
-    setState(() {
-      _kind = value;
-      if (value == TransactionKind.cashWithdrawal) {
-        _wallet = Wallet.balance;
-        _type = TransactionType.expense;
-      } else if (value == TransactionKind.topUp) {
-        _wallet = Wallet.cash;
-        _type = TransactionType.expense;
-      }
-    });
-  }
+  // Pertahankan pilihan transaksi biasa saat pengguna mencoba opsi transfer.
+  Wallet get _sourceWallet => switch (_kind) {
+    TransactionKind.regular => _wallet,
+    TransactionKind.cashWithdrawal => Wallet.balance,
+    TransactionKind.topUp => Wallet.cash,
+  };
+
+  TransactionType get _effectiveType =>
+      _kind == TransactionKind.regular ? _type : TransactionType.expense;
 
   String? _validateAmount(String? value) {
     final strings = AppStrings.of(context);
@@ -155,7 +161,11 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     if (_saving) return;
     final strings = AppStrings.of(context);
     final form = _formKey.currentState;
-    if (form == null || !form.validate()) return;
+    if (form == null || !form.validate()) {
+      _amountFocus.requestFocus();
+      return;
+    }
+    FocusScope.of(context).unfocus();
 
     final allCategories =
         ref.read(categoriesProvider).value ?? const <CategoryRecord>[];
@@ -200,23 +210,23 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
       if (wasEditing) {
         await repository.updateTransaction(
           id: widget.initial!.transaction.id,
-          type: _type,
+          type: _effectiveType,
           amount: amount,
           categoryId: selected.id,
           date: _date,
           note: note,
-          wallet: _wallet,
+          wallet: _sourceWallet,
           kind: _kind,
           adminFee: adminFee,
         );
       } else {
         await repository.addTransaction(
-          type: _type,
+          type: _effectiveType,
           amount: amount,
           categoryId: selected.id,
           date: _date,
           note: note,
-          wallet: _wallet,
+          wallet: _sourceWallet,
           kind: _kind,
           adminFee: adminFee,
         );
@@ -301,8 +311,7 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
     }
     effectiveCategoryId ??= available.isEmpty ? null : available.first.id;
 
-    final isExpense = _type == TransactionType.expense;
-    final amountColor = isExpense ? AppColors.expense : AppColors.income;
+    final isExpense = _effectiveType == TransactionType.expense;
 
     return Scaffold(
       appBar: AppBar(
@@ -323,250 +332,311 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         ],
       ),
       body: SafeArea(
-        bottom: false,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            key: const ValueKey('transaction-form-list'),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            children: [
-              if (_isEditing && !_canModify) ...[
-                Container(
-                  key: const ValueKey('transaction-locked-banner'),
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentSoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(strings.lockedMessage),
-                ),
-              ],
-              _FieldLabel(strings.transactionType),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final option in TransactionKind.values)
-                    ChoiceChip(
-                      key: ValueKey('transaction-kind-${option.name}'),
-                      label: Text(
-                        option == TransactionKind.regular
-                            ? strings.transactionKindRegular
-                            : option.label,
-                      ),
-                      selected: _kind == option,
-                      selectedColor: AppColors.primarySoft,
-                      backgroundColor: AppColors.surface,
-                      side: BorderSide(
-                        color: _kind == option
-                            ? AppColors.primary
-                            : AppColors.border,
-                      ),
-                      labelStyle: TextStyle(
-                        color: _kind == option
-                            ? AppColors.primaryDark
-                            : AppColors.textSecondary,
-                        fontWeight: _kind == option
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                      ),
-                      showCheckmark: false,
-                      onSelected: (_) => _onKindChanged(option),
-                    ),
-                ],
-              ),
-              if (_kind == TransactionKind.regular) ...[
-                const SizedBox(height: 14),
-                TypeToggle(value: _type, onChanged: _onTypeChanged),
-                const SizedBox(height: 14),
-                _FieldLabel(
-                  _type == TransactionType.income
-                      ? strings.incomeTo
-                      : strings.expenseFrom,
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<Wallet>(
-                  key: const ValueKey('transaction-wallet'),
-                  segments: [
-                    ButtonSegment(
-                      value: Wallet.cash,
-                      label: Text(strings.walletCash),
-                      icon: Icon(Icons.payments_outlined),
-                    ),
-                    ButtonSegment(
-                      value: Wallet.balance,
-                      label: Text(strings.walletBalance),
-                      icon: Icon(Icons.account_balance_wallet_outlined),
-                    ),
-                  ],
-                  selected: {_wallet},
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStateProperty.resolveWith((states) {
-                      return states.contains(WidgetState.selected)
-                          ? AppColors.primarySoft
-                          : AppColors.surface;
-                    }),
-                    foregroundColor: WidgetStateProperty.resolveWith((states) {
-                      return states.contains(WidgetState.selected)
-                          ? AppColors.primaryDark
-                          : AppColors.textSecondary;
-                    }),
-                    side: WidgetStateProperty.resolveWith((states) {
-                      return BorderSide(
-                        color: states.contains(WidgetState.selected)
-                            ? AppColors.primary
-                            : AppColors.border,
-                      );
-                    }),
-                  ),
-                  onSelectionChanged: (selected) =>
-                      setState(() => _wallet = selected.first),
-                ),
-              ] else ...[
-                const SizedBox(height: 14),
-                Text(
-                  _kind == TransactionKind.cashWithdrawal
-                      ? strings.transferDirectionCashWithdrawal
-                      : strings.transferDirectionTopUp,
-                  key: const ValueKey('transfer-direction'),
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: AppColors.primary),
-                ),
-              ],
-              const SizedBox(height: 22),
-              _FieldLabel(strings.amount),
-              const SizedBox(height: 8),
-              TextFormField(
-                key: const ValueKey('amount-field'),
-                controller: _amountController,
-                autofocus: !_isEditing,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                inputFormatters: const [RupiahInputFormatter()],
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: amountColor,
-                ),
-                decoration: InputDecoration(
-                  prefixText: 'Rp ',
-                  hintText: '0',
-                  prefixStyle: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: amountColor.withValues(alpha: 0.8),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 18,
-                  ),
-                ),
-                validator: _validateAmount,
-              ),
-              const SizedBox(height: 22),
-              if (_kind != TransactionKind.regular) ...[
-                _FieldLabel(strings.adminFee),
-                const SizedBox(height: 8),
-                TextFormField(
-                  key: const ValueKey('admin-fee-field'),
-                  controller: _adminFeeController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [RupiahInputFormatter()],
-                  decoration: const InputDecoration(
-                    prefixText: 'Rp ',
-                    hintText: '0',
-                  ),
-                ),
-                const SizedBox(height: 22),
-              ] else ...[
-                _FieldLabel(strings.category),
-                const SizedBox(height: 8),
-                if (available.isEmpty)
-                  _NoCategoryNotice(
-                    typeLabel: isExpense
-                        ? strings.categoryTypeExpense
-                        : strings.categoryTypeIncome,
-                    onOpenSettings: _openSettings,
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+        child: Column(
+          children: [
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  key: const ValueKey('transaction-form-list'),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final category in available)
-                        _CategoryChoice(
-                          key: ValueKey('category-${category.id}'),
-                          category: category,
-                          selected: category.id == effectiveCategoryId,
-                          onTap: () =>
-                              setState(() => _categoryId = category.id),
+                      if (_isEditing && !_canModify) ...[
+                        Container(
+                          key: const ValueKey('transaction-locked-banner'),
+                          padding: const EdgeInsets.all(14),
+                          margin: const EdgeInsets.only(bottom: 18),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(strings.lockedMessage),
                         ),
+                      ],
+                      Text(
+                        '${strings.amount} (Rp)',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey('amount-field'),
+                        controller: _amountController,
+                        focusNode: _amountFocus,
+                        autofocus: !_isEditing,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        keyboardType: TextInputType.number,
+                        textInputAction: _kind == TransactionKind.regular
+                            ? TextInputAction.done
+                            : TextInputAction.next,
+                        inputFormatters: const [RupiahInputFormatter()],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: AppColors.textPrimary,
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: '0',
+                          hintStyle: TextStyle(
+                            fontSize: 34,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                        ),
+                        validator: _validateAmount,
+                      ),
+                      if (!_isEditing)
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 10,
+                          children: [
+                            for (final amount in [10000, 50000, 100000])
+                              ActionChip(
+                                key: ValueKey('preset-$amount'),
+                                label: Text(formatThousands(amount)),
+                                labelStyle: TextStyle(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                backgroundColor: AppColors.primarySoft,
+                                side: BorderSide.none,
+                                shape: const StadiumBorder(),
+                                onPressed: () {
+                                  final text = formatThousands(amount);
+                                  _amountController.value = TextEditingValue(
+                                    text: text,
+                                    selection: TextSelection.collapsed(
+                                      offset: text.length,
+                                    ),
+                                  );
+                                  _amountFocus.unfocus();
+                                },
+                              ),
+                          ],
+                        ),
+                      const SizedBox(height: 16),
+
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final option in TransactionKind.values)
+                            ChoiceChip(
+                              key: ValueKey('transaction-kind-${option.name}'),
+                              label: Text(switch (option) {
+                                TransactionKind.regular =>
+                                  strings.transactionKindRegular,
+                                TransactionKind.cashWithdrawal =>
+                                  strings.transactionKindCashWithdrawal,
+                                TransactionKind.topUp =>
+                                  strings.transactionKindTopUp,
+                              }),
+                              selected: _kind == option,
+                              selectedColor: AppColors.primary,
+                              shape: const StadiumBorder(),
+                              backgroundColor: AppColors.surface,
+                              side: BorderSide(
+                                color: _kind == option
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                              ),
+                              labelStyle: TextStyle(
+                                color: _kind == option
+                                    ? Colors.white
+                                    : AppColors.textSecondary,
+                                fontWeight: _kind == option
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              ),
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() => _kind = option),
+                            ),
+                        ],
+                      ),
+                      if (_kind == TransactionKind.regular) ...[
+                        const SizedBox(height: 14),
+                        TypeToggle(value: _type, onChanged: _onTypeChanged),
+                        const SizedBox(height: 14),
+                        _FieldLabel(
+                          _type == TransactionType.income
+                              ? strings.incomeTo
+                              : strings.expenseFrom,
+                        ),
+                        const SizedBox(height: 8),
+                        SegmentedButton<Wallet>(
+                          key: const ValueKey('transaction-wallet'),
+                          segments: [
+                            ButtonSegment(
+                              value: Wallet.cash,
+                              label: Text(strings.walletCash),
+                              icon: Icon(Icons.payments_outlined),
+                            ),
+                            ButtonSegment(
+                              value: Wallet.balance,
+                              label: Text(strings.walletBalance),
+                              icon: Icon(Icons.account_balance_wallet_outlined),
+                            ),
+                          ],
+                          selected: {_wallet},
+                          style: ButtonStyle(
+                            backgroundColor: WidgetStateProperty.resolveWith((
+                              states,
+                            ) {
+                              return states.contains(WidgetState.selected)
+                                  ? AppColors.primarySoft
+                                  : AppColors.surface;
+                            }),
+                            foregroundColor: WidgetStateProperty.resolveWith((
+                              states,
+                            ) {
+                              return states.contains(WidgetState.selected)
+                                  ? AppColors.primaryDark
+                                  : AppColors.textSecondary;
+                            }),
+                            side: WidgetStateProperty.resolveWith((states) {
+                              return BorderSide(
+                                color: states.contains(WidgetState.selected)
+                                    ? AppColors.primary
+                                    : AppColors.border,
+                              );
+                            }),
+                          ),
+                          onSelectionChanged: (selected) =>
+                              setState(() => _wallet = selected.first),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          _kind == TransactionKind.cashWithdrawal
+                              ? strings.transferDirectionCashWithdrawal
+                              : strings.transferDirectionTopUp,
+                          key: const ValueKey('transfer-direction'),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(color: AppColors.primary),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      if (_kind != TransactionKind.regular) ...[
+                        _FieldLabel(strings.adminFee),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          key: const ValueKey('admin-fee-field'),
+                          controller: _adminFeeController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: const [RupiahInputFormatter()],
+                          decoration: const InputDecoration(
+                            prefixText: 'Rp ',
+                            hintText: '0',
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                      ] else ...[
+                        _FieldLabel(strings.category),
+                        const SizedBox(height: 8),
+                        if (available.isEmpty)
+                          _NoCategoryNotice(
+                            typeLabel: isExpense
+                                ? strings.categoryTypeExpense
+                                : strings.categoryTypeIncome,
+                            onOpenSettings: _openSettings,
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final category in available)
+                                _CategoryChoice(
+                                  key: ValueKey('category-${category.id}'),
+                                  category: category,
+                                  selected: category.id == effectiveCategoryId,
+                                  onTap: () =>
+                                      setState(() => _categoryId = category.id),
+                                ),
+                            ],
+                          ),
+                      ],
+                      const SizedBox(height: 22),
+                      _FieldLabel(strings.date),
+                      const SizedBox(height: 8),
+                      _DateField(date: _date, onTap: _pickDate),
+                      const SizedBox(height: 22),
+                      _FieldLabel(strings.noteOptional),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const ValueKey('note-field'),
+                        controller: _noteController,
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 1,
+                        maxLines: 1,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).unfocus(),
+                        inputFormatters: [
+                          LengthLimitingTextInputFormatter(120),
+                        ],
+                        decoration: InputDecoration(
+                          hintText: isExpense
+                              ? strings.exampleLunch
+                              : strings.exampleSalary,
+                          prefixIcon: const Icon(
+                            Icons.edit_note_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 16,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-              ],
-              const SizedBox(height: 22),
-              _FieldLabel(strings.date),
-              const SizedBox(height: 8),
-              _DateField(date: _date, onTap: _pickDate),
-              const SizedBox(height: 22),
-              _FieldLabel(strings.noteOptional),
-              const SizedBox(height: 8),
-              TextFormField(
-                key: const ValueKey('note-field'),
-                controller: _noteController,
-                textCapitalization: TextCapitalization.sentences,
-                minLines: 1,
-                maxLines: 1,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
-                inputFormatters: [LengthLimitingTextInputFormatter(120)],
-                decoration: InputDecoration(
-                  hintText: isExpense
-                      ? strings.exampleLunch
-                      : strings.exampleSalary,
-                  prefixIcon: const Icon(
-                    Icons.edit_note_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const ValueKey('save-transaction'),
+                  onPressed: _saving || !_canModify ? null : _save,
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_outline_rounded),
+                  label: Text(
+                    _saving
+                        ? strings.saving
+                        : _isEditing
+                        ? strings.saveChanges
+                        : strings.saveTransaction,
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            key: const ValueKey('save-transaction'),
-            onPressed: _saving || !_canModify ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.check_circle_outline_rounded),
-            label: Text(
-              _saving
-                  ? strings.saving
-                  : _isEditing
-                  ? strings.saveChanges
-                  : strings.saveTransaction,
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -625,16 +695,18 @@ class _CategoryChoice extends StatelessWidget {
                 color: selected ? AppColors.primary : AppColors.textSecondary,
               ),
               const SizedBox(width: 6),
-              Text(
-                categoryDisplayName(
-                  category.name,
-                  category.iconKey,
-                  AppStrings.of(context),
-                ),
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: AppColors.textPrimary,
+              Flexible(
+                child: Text(
+                  categoryDisplayName(
+                    category.name,
+                    category.iconKey,
+                    AppStrings.of(context),
+                  ),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               if (category.isArchived) ...[
